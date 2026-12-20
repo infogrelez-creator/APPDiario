@@ -1,0 +1,173 @@
+"use client";
+import type { CalEvent, Client, Idea, Task } from "./supabase";
+import type { WeekPlan, Workout } from "./gym";
+import type { FrSession, VocabItem, Writing } from "./frances";
+import { sortEvents, sortTasks, visibleOn, type Store } from "./store";
+
+const KEY = "diaadia:v1";
+type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[] };
+const EVENT = "diaadia:tasks";
+
+function read(): DB {
+  try {
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+  } catch {
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [] };
+  }
+}
+function write(db: DB, tasksChanged = false) {
+  localStorage.setItem(KEY, JSON.stringify(db));
+  if (tasksChanged) window.dispatchEvent(new Event(EVENT));
+}
+const now = () => new Date().toISOString();
+
+export const localStore: Store = {
+  mode: "local",
+  async tasksFor(date) {
+    return sortTasks(read().tasks.filter((t) => !t.event_id && visibleOn(t, date)));
+  },
+  async addTask(t) {
+    const db = read();
+    const task: Task = {
+      id: crypto.randomUUID(),
+      due_date: null,
+      done: false,
+      priority: null,
+      priority_reason: null,
+      parent_id: null,
+      event_id: null,
+      notion_page_id: null,
+      created_at: now(),
+      ...t,
+    };
+    db.tasks.push(task);
+    write(db, true);
+    return task;
+  },
+  async updateTask(id, patch) {
+    const db = read();
+    db.tasks = db.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
+    write(db, true);
+  },
+  async deleteTask(id) {
+    const db = read();
+    db.tasks = db.tasks.filter((t) => t.id !== id && t.parent_id !== id);
+    write(db, true);
+  },
+  async events(date) {
+    return sortEvents(read().events.filter((e) => e.date === date));
+  },
+  async addEvent(e) {
+    const db = read();
+    const ev = { ...e, id: crypto.randomUUID() };
+    db.events.push(ev);
+    write(db, true);
+    return ev;
+  },
+  async deleteEvent(id) {
+    const db = read();
+    db.events = db.events.filter((e) => e.id !== id);
+    db.tasks = db.tasks.filter((t) => t.event_id !== id);
+    write(db, true);
+  },
+  async subtasks(eventId) {
+    return sortTasks(read().tasks.filter((t) => t.event_id === eventId));
+  },
+  async workouts(from, to) {
+    return read().workouts.filter((w) => w.date >= from && w.date <= to).sort((a, b) => b.date.localeCompare(a.date));
+  },
+  async saveWorkout(w) {
+    const db = read();
+    const saved: Workout = { created_at: now(), ...w, id: w.id ?? crypto.randomUUID() };
+    db.workouts = [...db.workouts.filter((x) => x.id !== saved.id), saved];
+    write(db, true);
+    return saved;
+  },
+  async deleteWorkout(id) {
+    const db = read();
+    db.workouts = db.workouts.filter((w) => w.id !== id);
+    write(db, true);
+  },
+  async plan(weekStart) {
+    return read().plans.find((p) => p.week_start === weekStart) ?? null;
+  },
+  async savePlan(p) {
+    const db = read();
+    db.plans = [...db.plans.filter((x) => x.week_start !== p.week_start), p];
+    write(db, true);
+  },
+  async frSessions(from, to) {
+    return read().fr.filter((x) => x.date >= from && x.date <= to);
+  },
+  async saveFrSession(x) {
+    const db = read();
+    db.fr = [...db.fr.filter((y) => y.date !== x.date), x];
+    write(db);
+  },
+  async writings() {
+    return [...read().writings].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async saveWriting(w) {
+    const db = read();
+    const saved: Writing = { created_at: now(), ...w, id: w.id ?? crypto.randomUUID() };
+    db.writings = [...db.writings.filter((x) => x.id !== saved.id), saved];
+    write(db);
+    return saved;
+  },
+  async vocab() {
+    return [...read().vocab].sort((a, b) => b.added.localeCompare(a.added));
+  },
+  async addVocab(words) {
+    const db = read();
+    const have = new Set(db.vocab.map((v) => v.word.toLowerCase()));
+    for (const w of words) if (!have.has(w.word.toLowerCase())) db.vocab.push({ ...w, id: crypto.randomUUID(), known: false, added: now() });
+    write(db);
+  },
+  async setKnown(id, known) {
+    const db = read();
+    db.vocab = db.vocab.map((v) => (v.id === id ? { ...v, known } : v));
+    write(db);
+  },
+  async ideas() {
+    return [...read().ideas].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async addIdea(text) {
+    const db = read();
+    const idea = { id: crypto.randomUUID(), text, created_at: now() };
+    db.ideas.push(idea);
+    write(db);
+    return idea;
+  },
+  async deleteIdea(id) {
+    const db = read();
+    db.ideas = db.ideas.filter((i) => i.id !== id);
+    write(db);
+  },
+  async clients() {
+    return [...read().clients].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  },
+  async client(id) {
+    return read().clients.find((c) => c.id === id) ?? null;
+  },
+  async saveClient(id, input) {
+    const db = read();
+    const c: Client = { ...input, id: id ?? crypto.randomUUID(), updated_at: now() };
+    db.clients = id ? db.clients.map((x) => (x.id === id ? c : x)) : [...db.clients, c];
+    write(db);
+    return c;
+  },
+  async deleteClient(id) {
+    const db = read();
+    db.clients = db.clients.filter((c) => c.id !== id);
+    write(db);
+  },
+  onTasksChange(cb) {
+    const onStorage = (e: StorageEvent) => e.key === KEY && cb();
+    window.addEventListener(EVENT, cb);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(EVENT, cb);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+};

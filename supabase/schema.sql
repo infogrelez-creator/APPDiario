@@ -1,0 +1,122 @@
+-- Esquema de la app Día a Día. Todas las tablas son por usuario (RLS).
+
+-- Tareas compartidas por las 4 secciones (Grelez, Calendario, Gym, Francés).
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null,
+  area text not null default 'grelez' check (area in ('grelez','calendario','gym','frances')),
+  due_date date default current_date,
+  done boolean not null default false,
+  done_at timestamptz,
+  priority int,                 -- orden sugerido por Claude (1 = primero)
+  priority_reason text,
+  parent_id uuid references public.tasks on delete cascade,  -- subtareas
+  event_id text,                -- evento de Google Calendar vinculado
+  notion_page_id text,          -- página de Notion vinculada
+  created_at timestamptz not null default now()
+);
+create index if not exists tasks_user_date on public.tasks (user_id, due_date);
+
+create table if not exists public.ideas (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.clients (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  company text,
+  activity text,        -- a qué se dedica
+  phone text,
+  email text,
+  met_where text,
+  met_when date,
+  notes text,
+  extra jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Token de Google (refresh) guardado solo en servidor para Calendar y Gmail.
+create table if not exists public.google_tokens (
+  user_id uuid primary key references auth.users on delete cascade,
+  refresh_token text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.tasks enable row level security;
+alter table public.ideas enable row level security;
+alter table public.clients enable row level security;
+alter table public.google_tokens enable row level security;  -- sin políticas: solo service role
+
+create policy "own tasks" on public.tasks for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own ideas" on public.ideas for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own clients" on public.clients for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Tiempo real: cambios en una sección se ven al instante en las demás.
+alter publication supabase_realtime add table public.tasks;
+
+-- GYM
+create table if not exists public.gym_workouts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  type text not null check (type in ('fuerza','carrera','rocodromo')),
+  title text,
+  exercises jsonb not null default '[]'::jsonb,  -- [{name, sets:[{reps,kg}]}]
+  run jsonb,                                      -- {km, min}
+  climbs jsonb not null default '[]'::jsonb,      -- [{grade, sent}]
+  feeling int,
+  notes text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.gym_plans (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  week_start date not null,
+  plan jsonb not null,
+  primary key (user_id, week_start)
+);
+alter table public.gym_workouts enable row level security;
+alter table public.gym_plans enable row level security;
+create policy "own workouts" on public.gym_workouts for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own plans" on public.gym_plans for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- FRANCÉS
+create table if not exists public.fr_sessions (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  content jsonb not null,             -- noticias, teoría, ejercicios, vocabulario, tarea escrita
+  done text[] not null default '{}',  -- bloques completados
+  answers jsonb not null default '{}'::jsonb,
+  minutes int not null default 0,
+  primary key (user_id, date)
+);
+create table if not exists public.fr_writings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  task text not null,
+  text text not null,
+  correction jsonb,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.fr_vocab (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  word text not null,
+  translation text not null,
+  example text,
+  known boolean not null default false,
+  added timestamptz not null default now(),
+  unique (user_id, word)
+);
+alter table public.fr_sessions enable row level security;
+alter table public.fr_writings enable row level security;
+alter table public.fr_vocab enable row level security;
+create policy "own fr sessions" on public.fr_sessions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own fr writings" on public.fr_writings for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own fr vocab" on public.fr_vocab for all using (user_id = auth.uid()) with check (user_id = auth.uid());

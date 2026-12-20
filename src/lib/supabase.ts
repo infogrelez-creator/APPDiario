@@ -1,0 +1,67 @@
+"use client";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+/** Cliente de Supabase. Solo existe cuando la nube está configurada (ver store.ts). */
+export const supabase: SupabaseClient = URL_
+  ? createBrowserClient(URL_, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+  : (null as unknown as SupabaseClient);
+
+export type Task = {
+  id: string;
+  title: string;
+  area: "grelez" | "calendario" | "gym" | "frances";
+  due_date: string | null;
+  done: boolean;
+  priority: number | null;
+  priority_reason: string | null;
+  parent_id: string | null;
+  event_id: string | null;
+  notion_page_id: string | null;
+  created_at: string;
+};
+
+export type CalEvent = {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  start: string | null; // HH:MM (null = todo el día)
+  end: string | null;
+  area: Task["area"] | null; // de qué sección viene (p. ej. gym)
+};
+
+export type Idea = { id: string; text: string; created_at: string };
+
+export type Client = {
+  id: string;
+  name: string;
+  company: string | null;
+  activity: string | null;
+  phone: string | null;
+  email: string | null;
+  met_where: string | null;
+  met_when: string | null;
+  notes: string | null;
+  updated_at: string;
+};
+
+export const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD local
+
+/** Llama a una ruta /api con el token de sesión del usuario. */
+export async function api<T>(path: string, body?: unknown): Promise<T> {
+  if (!URL_) throw new Error("Se activará cuando conectemos la app (Claude, Notion y Google)");
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `Error ${res.status}`);
+  return json as T;
+}
