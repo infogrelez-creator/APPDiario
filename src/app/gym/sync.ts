@@ -51,11 +51,11 @@ export function ensurePlan(ws: string): Promise<WeekPlan> {
     const p = (async () => {
       const s = await getStore();
       const existing = await s.plan(ws);
-      if (existing) return existing;
+      if (existing) return applySwaps(existing);
       const { basePlan } = await import("@/lib/gym");
       const plan = await syncPlanToCalendar(basePlan(ws), null);
       await s.savePlan(plan);
-      return plan;
+      return applySwaps(plan);
     })();
     p.finally(() => setTimeout(() => inflight.delete(ws), 2000));
     inflight.set(ws, p);
@@ -71,4 +71,21 @@ export async function ensureCurrentPlans(today: string) {
   if (new Date(`${today}T12:00:00`).getDay() === 0) weeks.push(addDays(ws, 7));
   for (const w of weeks) await ensurePlan(w).catch(() => {});
   return weeks;
+}
+
+/** Aplica (una sola vez por día) los cambios de entreno pedidos para días concretos. */
+async function applySwaps(plan: WeekPlan): Promise<WeekPlan> {
+  const { DAY_SWAPS } = await import("@/lib/gym");
+  const today = new Date().toLocaleDateString("sv-SE");
+  const todo = plan.days.filter((d) => d.date >= today && DAY_SWAPS[d.date] && d.title !== DAY_SWAPS[d.date].title
+    && !localStorage.getItem(`diaadia:swap:${d.date}`));
+  if (!todo.length) return plan;
+  const next = {
+    ...plan,
+    days: plan.days.map((d) => (todo.includes(d) ? { ...d, ...DAY_SWAPS[d.date], time: d.time ?? "07:30" } : d)),
+  };
+  const synced = await syncPlanToCalendar(next, plan);
+  await (await getStore()).savePlan(synced);
+  todo.forEach((d) => localStorage.setItem(`diaadia:swap:${d.date}`, "1"));
+  return synced;
 }

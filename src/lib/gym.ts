@@ -150,7 +150,29 @@ export const CROSSFIT_BW: Pick<PlanDay, "type" | "title" | "minutes" | "exercise
     "Fuerza al 80 % y la intensidad para el AMRAP (apunta las rondas). Al final: 2×30 s colgado y estiramientos.",
 };
 
+/** Alternativa sin material para el día de pierna (~45 min). */
+export const PIERNA_BW: typeof CROSSFIT_BW = {
+  type: "fuerza",
+  title: "CrossFit · piernas sin peso",
+  minutes: 45,
+  exercises: [
+    { name: "Sentadilla búlgara lenta (3 s bajando)", sets: 4, reps: "10 por pierna", tip: "Pie trasero en una silla" },
+    { name: "Zancadas alternas", sets: 3, reps: "12 por pierna" },
+    { name: "Sentadilla con salto", sets: 4, reps: "8", tip: "Aterriza suave y en silencio" },
+    { name: "Puente de glúteo a una pierna", sets: 3, reps: "12 por pierna", tip: "Aguanta 1 s arriba" },
+    { name: "Sentadilla pistol asistida", sets: 3, reps: "5 por pierna", tip: "Agárrate a la barra o a un marco" },
+    { name: "AMRAP 10': 15 sentadillas, 10 zancadas por pierna, 10 sentadillas con salto", sets: 1, reps: "máx rondas" },
+  ],
+  note:
+    "Calentamiento 8': 2 rondas de 15 sentadillas, 10 zancadas, 10 puentes de glúteo, 30 s de jumping jacks y movilidad de cadera. " +
+    "Descansa 60-90 s entre series. Al final: estiramientos de cuádriceps, isquios y glúteo.",
+};
+
 /** Cambios de entreno pedidos por Pedro para un día concreto (se aplican una vez). */
 export const DAY_SWAPS: Record<string, typeof CROSSFIT_BW> = {
   "2026-12-21": CROSSFIT_BW,
+  "2026-12-22": PIERNA_BW,
 };
+
+/** Alternativa sin material según el tipo de día. */
+export const bodyweightFor = (title: string) => (/pierna/i.test(title) ? PIERNA_BW : CROSSFIT_BW);

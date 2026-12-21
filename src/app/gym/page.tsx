@@ -6,7 +6,7 @@ import { useNow } from "@/lib/useNow";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { api } from "@/lib/supabase";
 import {
-  CROSSFIT_BW, DAY_SWAPS, TYPE_LABEL, addDays, basePlan, streakWeeks, weekDays, weekStart, weeklyCounts,
+  CROSSFIT_BW, TYPE_LABEL, bodyweightFor, addDays, basePlan, streakWeeks, weekDays, weekStart, weeklyCounts,
   type Climb, type ExerciseLog, type PlanDay, type WeekPlan, type Workout, type WorkoutType,
 } from "@/lib/gym";
 import { ensurePlan, syncPlanToCalendar } from "./sync";
@@ -82,15 +82,6 @@ function Hoy({ today }: { today: string }) {
     if (!plan) return;
     await save({ ...plan, days: plan.days.map((d) => (d.date === today ? { ...d, ...alt, time: d.time ?? "07:30" } : d)) });
   };
-  const pending = DAY_SWAPS[today];
-  useEffect(() => {
-    if (!plan || !day || !pending || day.title === pending.title) return;
-    const key = `diaadia:swap:${today}`;
-    if (localStorage.getItem(key)) return;
-    localStorage.setItem(key, "1");
-    swapTo(pending);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega el plan
-  }, [plan]);
   const [done, setDone] = useState<Workout[]>([]);
   const [logging, setLogging] = useState(false);
 
@@ -125,9 +116,9 @@ function Hoy({ today }: { today: string }) {
           {day.exercises.length > 0 && day.note && <p className="pc-note">{day.note}</p>}
         </div>
       )}
-      {day && day.title !== CROSSFIT_BW.title && (
-        <button className="link swap" onClick={() => swapTo(CROSSFIT_BW)}>
-          ⇄ Cambiar por CrossFit sin material (barra de dominadas y peso corporal)
+      {day && day.type === "fuerza" && !/crossfit/i.test(day.title) && (
+        <button className="link swap" onClick={() => swapTo(bodyweightFor(day.title))}>
+          ⇄ Sin pesas hoy: cambiar por CrossFit con peso corporal
         </button>
       )}
 
