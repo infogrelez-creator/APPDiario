@@ -131,3 +131,26 @@ export function streakWeeks(counts: { count: number }[], goal = 4) {
 }
 
 export { addDays };
+
+/** Alternativa sin material: CrossFit de fuerza con barra de dominadas y peso corporal (~45 min). */
+export const CROSSFIT_BW: Pick<PlanDay, "type" | "title" | "minutes" | "exercises" | "note"> = {
+  type: "fuerza",
+  title: "CrossFit · peso corporal",
+  minutes: 45,
+  exercises: [
+    { name: "EMOM 10' · Dominadas estrictas (min impares)", sets: 5, reps: "3-5", tip: "Deja 1-2 en reserva" },
+    { name: "EMOM 10' · Flexiones lentas (min pares)", sets: 5, reps: "6-8", tip: "Baja en 3 s" },
+    { name: "Sentadilla búlgara", sets: 4, reps: "8 por pierna", tip: "Pie trasero en una silla, 90 s de descanso por ronda" },
+    { name: "Elevaciones de rodillas colgado", sets: 4, reps: "6-8" },
+    { name: "Hollow hold", sets: 4, reps: "30 s" },
+    { name: "AMRAP 12': 5 dominadas, 10 flexiones, 15 sentadillas", sets: 1, reps: "máx rondas", tip: "Si se atascan las dominadas: 3 negativas de 4 s" },
+  ],
+  note:
+    "Calentamiento 8': 2 rondas de 10 sentadillas, 8 escapulares colgado, 10 flexiones, 10 zancadas y 20 s de plancha. " +
+    "Fuerza al 80 % y la intensidad para el AMRAP (apunta las rondas). Al final: 2×30 s colgado y estiramientos.",
+};
+
+/** Cambios de entreno pedidos por Pedro para un día concreto (se aplican una vez). */
+export const DAY_SWAPS: Record<string, typeof CROSSFIT_BW> = {
+  "2026-12-21": CROSSFIT_BW,
+};

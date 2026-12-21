@@ -270,3 +270,4 @@ details summary { cursor: pointer; color: var(--frances); font-weight: 600; }
 .gbar { height: 6px; background: #f1eee7; margin: -4px 14px 12px 70px; border-radius: 6px; overflow: hidden; }
 .gbar div { height: 100%; background: var(--personal); border-radius: 6px; }
 .check.gym.on { background: var(--gym); border-color: var(--gym); }
+.link.swap { display: block; margin: 10px 4px 0; text-align: left; font-size: 14px; color: var(--gym); }
