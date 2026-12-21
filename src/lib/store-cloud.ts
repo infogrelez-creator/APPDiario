@@ -1,5 +1,5 @@
 "use client";
-import { api, supabase, type CalEvent, type Client, type Idea, type Task } from "./supabase";
+import { api, supabase, type CalEvent, type Client, type Goal, type Idea, type Task } from "./supabase";
 import type { Store } from "./store";
 import type { WeekPlan, Workout } from "./gym";
 import type { FrSession, VocabItem, Writing } from "./frances";
@@ -26,6 +26,20 @@ export const cloudStore: Store = {
     const task = must(await supabase.from("tasks").insert(t).select().single()) as Task;
     if (task.area === "grelez") api("/api/notion", { taskId: task.id }).catch(() => {});
     return task;
+  },
+  async tasksBetween(from, to, areas) {
+    let q = supabase.from("tasks").select("*").is("event_id", null).gte("due_date", from).lte("due_date", to);
+    if (areas) q = q.in("area", areas);
+    return must(await q.order("due_date").order("created_at")) as Task[];
+  },
+  async goals(weekStart) {
+    return must(await supabase.from("goals").select("*").eq("week_start", weekStart).order("created_at")) as Goal[];
+  },
+  async saveGoal(g) {
+    return must(await supabase.from("goals").upsert(g).select().single()) as Goal;
+  },
+  async deleteGoal(id) {
+    must(await supabase.from("goals").delete().eq("id", id));
   },
   async updateTask(id, patch) {
     must(await supabase.from("tasks").update(patch).eq("id", id));

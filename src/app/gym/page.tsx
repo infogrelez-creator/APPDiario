@@ -434,7 +434,7 @@ function Progreso({ today }: { today: string }) {
           {stats.counts.map((c) => (
             <div key={c.week} className="bcol">
               <div className="btrack">
-                <div className="goal" style={{ bottom: `${(4 / maxBar) * 100}%` }} />
+                <div className="goalline" style={{ bottom: `${(4 / maxBar) * 100}%` }} />
                 <div className={`bfill ${c.count >= 4 ? "ok" : ""}`} style={{ height: `${(c.count / maxBar) * 100}%` }} />
               </div>
               <span>{new Date(`${c.week}T12:00:00`).getDate()}</span>

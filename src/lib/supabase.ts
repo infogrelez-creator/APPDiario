@@ -12,7 +12,7 @@ export const supabase: SupabaseClient = URL_
 export type Task = {
   id: string;
   title: string;
-  area: "grelez" | "calendario" | "gym" | "frances";
+  area: "grelez" | "calendario" | "gym" | "frances" | "personal"; // "calendario" = antiguas tareas personales
   due_date: string | null;
   done: boolean;
   priority: number | null;
@@ -31,6 +31,9 @@ export type CalEvent = {
   end: string | null;
   area: Task["area"] | null; // de qué sección viene (p. ej. gym)
 };
+
+/** Objetivo semanal (p. ej. "Leer 3 veces": target 3). */
+export type Goal = { id: string; week_start: string; title: string; target: number; progress: number; created_at: string };
 
 export type Idea = { id: string; text: string; created_at: string };
 

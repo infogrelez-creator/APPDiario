@@ -8,7 +8,9 @@ import { addMinutes, getStore, parseQuick } from "@/lib/store";
 import type { CalEvent, Task } from "@/lib/supabase";
 
 const iso = (d: Date) => d.toLocaleDateString("sv-SE");
-const AREA_LABEL: Record<Task["area"], string> = { grelez: "Grelez", calendario: "Personal", gym: "Gym", frances: "Francés" };
+const AREA_LABEL: Record<Task["area"], string> = { grelez: "Grelez", calendario: "Personal", personal: "Personal", gym: "Gym", frances: "Francés" };
+/** Las antiguas tareas "calendario" se muestran como personales. */
+const group = (a: Task["area"]) => (a === "calendario" ? "personal" : a);
 
 export default function Page() {
   const now = useNow();
@@ -52,7 +54,7 @@ function Calendario({ today }: { today: string }) {
       await (await getStore()).addEvent({ title, date, start, end: addMinutes(start, 60), area: null });
       loadEvents();
     } else {
-      add(title, "calendario");
+      add(title, "personal");
     }
   };
 
@@ -62,7 +64,7 @@ function Calendario({ today }: { today: string }) {
   };
 
   const pending = tasks.filter((t) => !t.parent_id);
-  const areas = (["grelez", "gym", "frances", "calendario"] as const).filter((a) => pending.some((t) => t.area === a));
+  const areas = (["grelez", "personal", "gym", "frances"] as const).filter((a) => pending.some((t) => group(t.area) === a));
   const isToday = date === today;
   const nowHHMM = new Date().toTimeString().slice(0, 5);
 
@@ -121,7 +123,7 @@ function Calendario({ today }: { today: string }) {
           <div key={a} className="group">
             <div className="glabel"><i className={`dot ${a}`} />{AREA_LABEL[a]}</div>
             <div className="list">
-              {pending.filter((t) => t.area === a).map((t) => (
+              {pending.filter((t) => group(t.area) === a).map((t) => (
                 <div key={t.id} className={`row ${t.done ? "done" : ""}`}>
                   <button className={`check ${t.done ? "on" : ""} ${a}`} onClick={() => toggle(t)} aria-label="Tachar">
                     {t.done ? "✓" : ""}

@@ -8,6 +8,7 @@ import { useNow } from "@/lib/useNow";
 const AREAS = [
   { key: "grelez", label: "GRELEZ", icon: "◆", href: "/grelez" },
   { key: "calendario", label: "CALENDARIO", icon: "▦", href: "/calendario" },
+  { key: "personal", label: "PERSONAL", icon: "■", href: "/personal" },
   { key: "gym", label: "GYM", icon: "▲", href: "/gym" },
   { key: "frances", label: "FRANCÉS", icon: "●", href: "/frances" },
 ] as const;
@@ -25,7 +26,9 @@ export default function Home() {
   useEffect(() => {
     if (day) ensureCurrentPlans(day);
   }, [day]);
-  const pending = (area: string) => tasks.filter((t) => t.area === area && !t.done && !t.parent_id).length;
+  // Calendario cuenta todo lo de hoy; Personal incluye las antiguas tareas sueltas del calendario.
+  const pending = (area: string) =>
+    tasks.filter((t) => !t.done && !t.parent_id && (area === "calendario" || t.area === area || (area === "personal" && t.area === "calendario"))).length;
   const raw = now?.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
   const date = raw ? raw[0].toUpperCase() + raw.slice(1) : "\u00a0";
 

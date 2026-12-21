@@ -5,7 +5,7 @@ create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   title text not null,
-  area text not null default 'grelez' check (area in ('grelez','calendario','gym','frances')),
+  area text not null default 'grelez' check (area in ('grelez','calendario','gym','frances','personal')),
   due_date date default current_date,
   done boolean not null default false,
   done_at timestamptz,
@@ -120,3 +120,16 @@ alter table public.fr_vocab enable row level security;
 create policy "own fr sessions" on public.fr_sessions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own fr writings" on public.fr_writings for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own fr vocab" on public.fr_vocab for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- PERSONAL: objetivos semanales
+create table if not exists public.goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  week_start date not null,
+  title text not null,
+  target int not null default 1,
+  progress int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.goals enable row level security;
+create policy "own goals" on public.goals for all using (user_id = auth.uid()) with check (user_id = auth.uid());

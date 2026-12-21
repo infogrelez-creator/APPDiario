@@ -1,18 +1,18 @@
 "use client";
-import type { CalEvent, Client, Idea, Task } from "./supabase";
+import type { CalEvent, Client, Goal, Idea, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
 import type { FrSession, VocabItem, Writing } from "./frances";
 import { sortEvents, sortTasks, visibleOn, type Store } from "./store";
 
 const KEY = "diaadia:v1";
-type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[] };
+type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[] };
 const EVENT = "diaadia:tasks";
 
 function read(): DB {
   try {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [] };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [] };
   }
 }
 function write(db: DB, tasksChanged = false) {
@@ -43,6 +43,28 @@ export const localStore: Store = {
     db.tasks.push(task);
     write(db, true);
     return task;
+  },
+  async tasksBetween(from, to, areas) {
+    return sortTasks(
+      read().tasks.filter(
+        (t) => !t.event_id && !!t.due_date && t.due_date >= from && t.due_date <= to && (!areas || areas.includes(t.area)),
+      ),
+    ).sort((a, b) => (a.due_date ?? "").localeCompare(b.due_date ?? ""));
+  },
+  async goals(weekStart) {
+    return read().goals.filter((g) => g.week_start === weekStart).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  },
+  async saveGoal(g) {
+    const db = read();
+    const saved: Goal = { created_at: now(), ...g, id: g.id ?? crypto.randomUUID() };
+    db.goals = [...db.goals.filter((x) => x.id !== saved.id), saved];
+    write(db, true);
+    return saved;
+  },
+  async deleteGoal(id) {
+    const db = read();
+    db.goals = db.goals.filter((g) => g.id !== id);
+    write(db, true);
   },
   async updateTask(id, patch) {
     const db = read();
