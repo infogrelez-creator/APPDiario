@@ -10,6 +10,7 @@ import {
   type Climb, type ExerciseLog, type PlanDay, type WeekPlan, type Workout, type WorkoutType,
 } from "@/lib/gym";
 import { ensurePlan, syncPlanToCalendar } from "./sync";
+import { Music, Timer } from "./Timer";
 
 type Tab = "hoy" | "semana" | "progreso";
 
@@ -128,6 +129,13 @@ function Hoy({ today }: { today: string }) {
         <button className="link swap" onClick={() => swapTo(CROSSFIT_BW)}>
           ⇄ Cambiar por CrossFit sin material (barra de dominadas y peso corporal)
         </button>
+      )}
+
+      {day && day.type !== "descanso" && (
+        <>
+          <Timer day={day} />
+          <Music day={day} />
+        </>
       )}
 
       {done.length > 0 && (
