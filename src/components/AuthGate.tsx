@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import Scene from "@/components/art/Scene";
 import { api, supabase } from "@/lib/supabase";
 import { cloudEnabled } from "@/lib/store";
 
@@ -34,6 +35,7 @@ function CloudAuth({ children }: { children: React.ReactNode }) {
   if (!session) {
     return (
       <main className="login">
+        <Scene name="calendario" day={new Date().getDate()} />
         <h1>Día a Día</h1>
         <p className="muted">Grelez · Calendario · Gym · Francés</p>
         <button

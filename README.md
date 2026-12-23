@@ -32,5 +32,7 @@ npm run dev        # http://localhost:3000
 
 ## Estructura
 - `src/app/` pantallas (`page.tsx` inicio, `grelez/`, `calendario/`, `gym/`, `frances/`) y rutas API (`api/`).
+- `src/components/art/` ilustraciones SVG: portada (`Landscape`), una escena por sección (`Scene`) y miniaturas (`Thumb`).
+- `src/lib/illustrate.ts` elige la miniatura de cada tarea, evento o ejercicio por las palabras del título (gana la primera regla que encaje).
 - `src/lib/store*.ts` capa de datos (local o Supabase) compartida por todas las secciones.
 - `supabase/schema.sql` tablas: `tasks` (común a las 4 secciones, con subtareas), `ideas`, `clients`.

@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Día a Día",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f5f1",
+    background_color: "#f2f6f9",
     theme_color: "#1f4e45",
     lang: "es",
     icons: [

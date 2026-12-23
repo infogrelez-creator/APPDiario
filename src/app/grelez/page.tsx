@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Top from "@/components/Top";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import { artFor } from "@/lib/illustrate";
 import { api, today, type Client, type Idea } from "@/lib/supabase";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { useTasks } from "@/lib/useTasks";
@@ -22,7 +24,7 @@ function Grelez() {
   const [tab, setTab] = useState<Tab>(initial);
   return (
     <main>
-      <Top title="Grelez" />
+      <Top title="Grelez" scene="grelez" />
       <div className="tabs">
         {(["tareas", "ideas", "clientes"] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -87,11 +89,12 @@ function Tareas() {
         {loading ? (
           <div className="empty">Cargando…</div>
         ) : pending.length === 0 ? (
-          <div className="empty">Nada pendiente. Buen trabajo.</div>
+          <Empty kind="coffee" area="grelez">Nada pendiente. Buen trabajo.</Empty>
         ) : (
           pending.map((t) => (
             <div key={t.id} className="row">
               <button className="check" onClick={() => toggle(t)} aria-label="Tachar" />
+              <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
               <div className="grow">
                 <div className="title">{t.title}</div>
                 {t.priority_reason && <div className="sub">{t.priority_reason}</div>}
@@ -111,6 +114,7 @@ function Tareas() {
             {done.map((t) => (
               <div key={t.id} className="row done">
                 <button className="check on" onClick={() => toggle(t)} aria-label="Desmarcar">✓</button>
+                <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
                 <div className="grow title">{t.title}</div>
               </div>
             ))}
@@ -155,10 +159,11 @@ function Ideas() {
       </form>
       <div className="list">
         {ideas.length === 0 ? (
-          <div className="empty">Aún no hay ideas.</div>
+          <Empty kind="idea" area="grelez">Aún no hay ideas.</Empty>
         ) : (
           ideas.map((i) => (
             <div key={i.id} className="row">
+              <Thumb kind={artFor(i.text, "grelez", "idea")} area="grelez" />
               <div className="grow">
                 <div>{i.text}</div>
                 <div className="sub">{new Date(i.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
@@ -197,10 +202,11 @@ function Clientes() {
       </div>
       <div className="list">
         {shown.length === 0 ? (
-          <div className="empty">{clients.length ? "Sin resultados." : "Añade tu primer cliente con +"}</div>
+          <Empty kind="person" area="grelez">{clients.length ? "Sin resultados." : "Añade tu primer cliente con +"}</Empty>
         ) : (
           shown.map((c) => (
             <Link key={c.id} href={`/grelez/cliente?id=${c.id}`} className="row">
+              <Thumb kind={artFor(c.activity ?? "", "grelez", "person")} area="grelez" />
               <div className="grow">
                 <div className="title">{c.name}</div>
                 <div className="sub">{[c.company, c.activity].filter(Boolean).join(" · ") || c.email}</div>

@@ -2,6 +2,8 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Top from "@/components/Top";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { addMinutes, getStore, parseQuick } from "@/lib/store";
 import { addDays, weekStart } from "@/lib/gym";
@@ -14,7 +16,7 @@ export default function Page() {
   const now = useNow();
   return (
     <main>
-      <Top title="Personal" />
+      <Top title="Personal" scene="personal" />
       {now && (
         <Suspense>
           <Personal today={now.toLocaleDateString("sv-SE")} />
@@ -131,7 +133,7 @@ function Tareas({ today }: { today: string }) {
       )}
 
       {days.length === 0 && overdue.length === 0 && (
-        <div className="list" style={{ marginTop: 16 }}><div className="empty">Nada pendiente en las próximas dos semanas.</div></div>
+        <div className="list" style={{ marginTop: 16 }}><Empty kind="mountain" area="personal">Nada pendiente en las próximas dos semanas.</Empty></div>
       )}
 
       {days.map(({ date, items }) => (
@@ -147,6 +149,7 @@ function Tareas({ today }: { today: string }) {
                   <div key={it.e.id} className="row">
                     <div className="time small-time">{it.e.start}</div>
                     <div className="bar personal" />
+                    <Thumb kind={artFor(it.e.title, "personal")} area="personal" />
                     <div className="grow title">{it.e.title}</div>
                     <button className="del" onClick={() => remove(it)} aria-label="Borrar">×</button>
                   </div>
@@ -163,6 +166,7 @@ function TaskRow({ t, sub, onToggle, onDelete }: { t: Task; sub?: string; onTogg
   return (
     <div className={`row ${t.done ? "done" : ""}`}>
       <button className={`check ${t.done ? "on personal" : ""}`} onClick={onToggle} aria-label="Tachar">{t.done ? "✓" : ""}</button>
+      <Thumb kind={artFor(t.title, "personal")} area="personal" />
       <div className="grow">
         <div className="title">{t.title}</div>
         {sub && <div className="sub">{sub}</div>}
@@ -253,7 +257,7 @@ function Objetivos({ today }: { today: string }) {
 
       <div className="list">
         {goals === null ? <div className="empty">Cargando…</div> : goals.length === 0 ? (
-          <div className="empty">{isPast ? "No hubo objetivos esa semana." : "Ponte 3-5 objetivos para esta semana."}</div>
+          <Empty kind="star" area="personal">{isPast ? "No hubo objetivos esa semana." : "Ponte 3-5 objetivos para esta semana."}</Empty>
         ) : goals.map((g) => {
           const ok = g.progress >= g.target;
           return (
@@ -264,6 +268,7 @@ function Objetivos({ today }: { today: string }) {
                 ) : (
                   <button className="gcount" onClick={() => bump(g, 1)} disabled={ok} aria-label="Sumar una vez">+1</button>
                 )}
+                <Thumb kind={artFor(g.title, "personal")} area="personal" />
                 <div className="grow">
                   <div className="title">{g.title}</div>
                   {g.target > 1 && <div className="sub">{g.progress}/{g.target} veces{g.progress > 0 && <button className="undo" onClick={() => bump(g, -1)}>deshacer</button>}</div>}

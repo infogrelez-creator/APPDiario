@@ -2,6 +2,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Top from "@/components/Top";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { api } from "@/lib/supabase";
@@ -18,7 +20,7 @@ export default function Page() {
   const now = useNow();
   return (
     <main>
-      <Top title="Gym" />
+      <Top title="Gym" scene="gym" />
       {now && (
         <Suspense>
           <Gym today={now.toLocaleDateString("sv-SE")} />
@@ -66,6 +68,10 @@ function Gym({ today }: { today: string }) {
 
 /* ───────────────────────── HOY ───────────────────────── */
 
+/** Dibujo de un entreno: carrera y rocódromo por tipo, fuerza según el título. */
+const dayArt = (d: { type: PlanDay["type"]; title: string | null }) =>
+  d.type === "fuerza" ? artFor(d.title ?? "", "gym") : artFor(TYPE_LABEL[d.type], "gym");
+
 const firstNum = (s: string) => Number(s.match(/^\d+/)?.[0] ?? 0) || 0;
 
 function fromPlan(day: PlanDay | undefined): ExerciseLog[] {
@@ -106,7 +112,8 @@ function Hoy({ today }: { today: string }) {
             <ol>
               {day.exercises.map((e) => (
                 <li key={e.name}>
-                  <b>{e.name}</b> <span>{e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}</span>
+                  <Thumb kind={artFor(e.name, "gym")} area="gym" />
+                  <div><b>{e.name}</b> <span>{e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}</span></div>
                 </li>
               ))}
             </ol>
@@ -205,7 +212,7 @@ function Logger({ date, initial, initialType, title, onDone }: {
         <>
           {exercises.map((e, ei) => (
             <div key={ei} className="ex">
-              <div className="ex-head"><b>{e.name}</b><button className="del" onClick={() => removeEx(ei)} aria-label="Quitar">×</button></div>
+              <div className="ex-head"><Thumb kind={artFor(e.name, "gym")} area="gym" /><b className="grow">{e.name}</b><button className="del" onClick={() => removeEx(ei)} aria-label="Quitar">×</button></div>
               <div className="sets">
                 <span className="muted small">Serie</span><span className="muted small">Reps</span><span className="muted small">Kg</span>
                 {e.sets.map((s, si) => (
@@ -278,7 +285,7 @@ function summary(w: Workout) {
 function WorkoutRow({ w, onDelete }: { w: Workout; onDelete?: () => void }) {
   return (
     <div className="row">
-      <i className={`dot gym`} />
+      <Thumb kind={dayArt(w)} area="gym" />
       <div className="grow">
         <div className="title">{w.title ?? TYPE_LABEL[w.type]}</div>
         <div className="sub">{summary(w)}{w.feeling ? ` · ${w.feeling}/5` : ""}</div>
@@ -363,6 +370,7 @@ function Semana({ today }: { today: string }) {
                   <span>{fmt(d.date, { day: "numeric" })}</span>
                 </div>
                 <div className={`bar ${d.type === "descanso" ? "rest" : "gym"}`} />
+                <Thumb kind={dayArt(d)} area="gym" />
                 <div className="grow">
                   <div className="title">{d.title}</div>
                   <div className="sub">{d.type === "descanso" ? d.note : `${TYPE_LABEL[d.type]}${d.time ? ` · ${d.time}` : ""} · ${d.minutes} min`}</div>
@@ -373,8 +381,11 @@ function Semana({ today }: { today: string }) {
                 <div className="subs">
                   {d.exercises.map((e) => (
                     <div key={e.name} className="plan-ex">
-                      <b>{e.name}</b> · {e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}
-                      {e.tip && <div className="muted small">{e.tip}</div>}
+                      <Thumb kind={artFor(e.name, "gym")} area="gym" size="sm" />
+                      <div>
+                        <b>{e.name}</b> · {e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}
+                        {e.tip && <div className="muted small">{e.tip}</div>}
+                      </div>
                     </div>
                   ))}
                   {d.note && <div className="muted small">{d.note}</div>}
@@ -463,8 +474,9 @@ function Progreso({ today }: { today: string }) {
 
       <div className="section">Fuerza · mejor serie</div>
       <div className="list">
-        {stats.lifts.length === 0 ? <div className="empty">Registra tu primer entreno de fuerza.</div> : stats.lifts.map(([name, l]) => (
+        {stats.lifts.length === 0 ? <Empty kind="dumbbell" area="gym">Registra tu primer entreno de fuerza.</Empty> : stats.lifts.map(([name, l]) => (
           <div key={name} className="row">
+            <Thumb kind={artFor(name, "gym")} area="gym" />
             <div className="grow"><div className="title">{name}</div><div className="sub">{l.n} sesiones</div></div>
             <b>{l.best ? `${l.best} kg × ${l.bestReps}` : `${l.bestReps} reps`}</b>
             {l.best > l.first && <span className="rank up">+{l.best - l.first} kg</span>}

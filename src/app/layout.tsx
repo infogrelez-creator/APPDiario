@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Gabarito } from "next/font/google";
 import "./globals.css";
 import AuthGate from "@/components/AuthGate";
+
+const display = Gabarito({ subsets: ["latin"], variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: "Día a Día",
@@ -12,12 +15,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#f6f5f1",
+  themeColor: "#f2f6f9",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={display.variable}>
       <body>
         <AuthGate>{children}</AuthGate>
       </body>

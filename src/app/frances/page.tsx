@@ -2,6 +2,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Top from "@/components/Top";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import type { ArtKind } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { api } from "@/lib/supabase";
@@ -12,13 +14,16 @@ import {
 } from "@/lib/frances";
 
 type Tab = "hoy" | "vocabulario" | "progreso";
+const BLOCK_ART: Record<Block, ArtKind> = {
+  noticias: "news", teoria: "book", gramatica: "grammar", vocabulario: "vocab", escritura: "writing",
+};
 const TASK_TITLE = "Sesión de francés (1 h)";
 
 export default function Page() {
   const now = useNow();
   return (
     <main>
-      <Top title="Francés" />
+      <Top title="Francés" scene="frances" />
       {now && (
         <Suspense>
           <Frances today={now.toLocaleDateString("sv-SE")} />
@@ -136,6 +141,7 @@ function Hoy({ today }: { today: string }) {
             <div key={b.key} className="event">
               <button className="row ev-head" onClick={() => setOpen(open === b.key ? null : b.key)}>
                 <span className={`check ${isDone ? "on fr" : ""}`}>{isDone ? "✓" : ""}</span>
+                <Thumb kind={BLOCK_ART[b.key]} area="frances" />
                 <div className="grow">
                   <div className="title">{b.label}</div>
                   <div className="sub">{b.min} min</div>
@@ -353,7 +359,7 @@ function Vocabulario() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar palabra…" type="search" />
       </div>
       <div className="list">
-        {shown.length === 0 ? <div className="empty">Guarda el vocabulario de cada sesión para repasarlo aquí.</div> : shown.map((v) => (
+        {shown.length === 0 ? <Empty kind="vocab" area="frances">Guarda el vocabulario de cada sesión para repasarlo aquí.</Empty> : shown.map((v) => (
           <div key={v.id} className="row">
             <div className="grow"><div className="title">{v.word}</div><div className="sub">{v.translation}</div></div>
             <button className={`check ${v.known ? "on fr" : ""}`} onClick={() => mark(v, !v.known)} aria-label="Dominada">{v.known ? "✓" : ""}</button>
@@ -411,7 +417,7 @@ function Progreso({ today }: { today: string }) {
 
       <div className="section">Producciones escritas</div>
       <div className="list">
-        {data.w.length === 0 ? <div className="empty">Aún no has escrito ningún texto.</div> : data.w.map((w) => (
+        {data.w.length === 0 ? <Empty kind="writing" area="frances">Aún no has escrito ningún texto.</Empty> : data.w.map((w) => (
           <details key={w.id} className="row wr">
             <summary>
               <div className="grow">

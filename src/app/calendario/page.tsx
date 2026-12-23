@@ -2,6 +2,8 @@
 import { ensureCurrentPlans } from "@/app/gym/sync";
 import { useCallback, useEffect, useState } from "react";
 import Top from "@/components/Top";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { useTasks } from "@/lib/useTasks";
 import { addMinutes, getStore, parseQuick } from "@/lib/store";
@@ -14,7 +16,7 @@ const group = (a: Task["area"]) => (a === "calendario" ? "personal" : a);
 
 export default function Page() {
   const now = useNow();
-  if (!now) return <main><Top title="Calendario" /></main>;
+  if (!now) return <main><Top title="Calendario" scene="calendario" /></main>;
   return <Calendario today={iso(now)} />;
 }
 
@@ -70,7 +72,7 @@ function Calendario({ today }: { today: string }) {
 
   return (
     <main>
-      <Top title="Calendario" />
+      <Top title="Calendario" scene="calendario" day={Number(date.slice(8))} />
       <DayStrip today={today} value={date} onChange={setDate} />
 
       <form className="add" onSubmit={submit}>
@@ -89,7 +91,7 @@ function Calendario({ today }: { today: string }) {
         {error ? (
           <div className="empty">{error}</div>
         ) : events.length === 0 ? (
-          <div className="empty">Sin eventos {isToday ? "hoy" : "este día"}.</div>
+          <Empty kind="clock" area="calendario">Sin eventos {isToday ? "hoy" : "este día"}.</Empty>
         ) : (
           events.map((ev) => {
             const past = isToday && ev.end != null && ev.end < nowHHMM;
@@ -102,6 +104,7 @@ function Calendario({ today }: { today: string }) {
                     <span>{ev.end ?? "el día"}</span>
                   </div>
                   <div className={`bar ${ev.area ?? "calendario"}`} />
+                  <Thumb kind={artFor(ev.title, ev.area)} area={ev.area} />
                   <div className="grow">
                     <div className="title">{ev.title}</div>
                     {live && <div className="sub now">Ahora</div>}
@@ -117,7 +120,7 @@ function Calendario({ today }: { today: string }) {
 
       <div className="section">Tareas {isToday ? "de hoy" : "del día"}</div>
       {areas.length === 0 ? (
-        <div className="list"><div className="empty">Nada pendiente.</div></div>
+        <div className="list"><Empty kind="star" area="calendario">Nada pendiente.</Empty></div>
       ) : (
         areas.map((a) => (
           <div key={a} className="group">
@@ -128,6 +131,7 @@ function Calendario({ today }: { today: string }) {
                   <button className={`check ${t.done ? "on" : ""} ${a}`} onClick={() => toggle(t)} aria-label="Tachar">
                     {t.done ? "✓" : ""}
                   </button>
+                  <Thumb kind={artFor(t.title, t.area)} area={a} />
                   <div className="grow title">{t.title}</div>
                   <button className="del" onClick={() => remove(t)} aria-label="Borrar">×</button>
                 </div>

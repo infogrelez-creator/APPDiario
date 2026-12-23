@@ -1,0 +1,101 @@
+/** Elige la ilustración de cada tarea, evento o ejercicio a partir de su título. */
+import type { Task } from "./supabase";
+
+export type ArtKind =
+  // Trabajo
+  | "phone" | "mail" | "invoice" | "meeting" | "parcel" | "card" | "laptop" | "megaphone" | "shirt" | "idea" | "person"
+  // Personal
+  | "cart" | "gift" | "tooth" | "health" | "meal" | "coffee" | "washing" | "key" | "train" | "plane" | "car" | "book"
+  | "ticket" | "scissors" | "pet" | "papers" | "friends" | "mountain" | "plant" | "bed" | "water" | "star" | "clock"
+  // Gym
+  | "pullup" | "dips" | "press" | "row" | "curl" | "squat" | "deadlift" | "lunge" | "plank" | "raise" | "bridge"
+  | "legraise" | "pushup" | "floorpress" | "jump" | "run" | "climb" | "stopwatch" | "dumbbell"
+  // Francés
+  | "news" | "grammar" | "vocab" | "writing" | "cafe";
+
+type Rule = [RegExp, ArtKind];
+
+// El orden importa: gana la primera regla que encaje. El texto llega en minúsculas y sin acentos.
+const GYM: Rule[] = [
+  [/\bamrap|crono|\btabata/, "stopwatch"],
+  [/(rodillas|piernas) colgad|colgado/, "legraise"],
+  [/dominada|torso a\b/, "pullup"],
+  [/\bfondos/, "dips"],
+  [/hip thrust|puente|gluteo/, "bridge"],
+  [/peso muerto|pierna b\b/, "deadlift"],
+  [/zancada/, "lunge"],
+  [/con salto|burpee|crossfit|jumping/, "jump"],
+  [/sentadilla|pistol|\bpiernas?\b/, "squat"],
+  [/press de (suelo|banca)|press banca/, "floorpress"],
+  [/flexion|pecho/, "pushup"],
+  [/lateral|hombro/, "raise"],
+  [/\bpress\b/, "press"],
+  [/\bremo\b|torso b\b|espalda/, "row"],
+  [/\bcurl|biceps/, "curl"],
+  [/plancha|hollow|abdominal|\bcore\b/, "plank"],
+  [/carrera|\bcorrer|running|\btrote/, "run"],
+  [/rocodromo|escala(r|da)|boulder|bulder/, "climb"],
+  [/descanso|paseo|movilidad|estira/, "mountain"],
+];
+
+const FRENCH: Rule[] = [
+  [/noticia|\bleer|lectura|articulo/, "news"],
+  [/gramatica|ejercicio/, "grammar"],
+  [/vocabulario|palabra/, "vocab"],
+  [/escri|redaccion|sintesis|ensayo|essai|synthese/, "writing"],
+  [/teoria|libro|dalf|examen/, "book"],
+];
+
+const GENERAL: Rule[] = [
+  [/\bregalo|cumple(anos)?\b|navidad|\breyes\b/, "gift"],
+  [/dentista|\bmuela|\bdientes?\b/, "tooth"],
+  [/\bmedic|doctor|hospital|farmacia|medicina|\bfisio|analisis|vacuna|psicolog/, "health"],
+  [/peluquer|cortar(me)? el pelo|\bbarber/, "scissors"],
+  [/\bllama|telefon|\bwhatsapp/, "phone"],
+  [/\be-?mails?\b|\bcorreos?\b|newsletter|\bresponder|\bcontestar/, "mail"],
+  [/factura|presupuesto|contab|\biva\b|impuesto|gestor/, "invoice"],
+  [/\bpaga|\bcobr|\bbanco|transferencia|tarjeta|dinero|\bahorr/, "card"],
+  [/paquete|\benvi(o|os|ar)\b|\bpedidos?\b|almacen|\bstock|entrega|devolucion/, "parcel"],
+  [/instagram|tiktok|linkedin|\bredes\b|marketing|campana|anuncio|publica|promo/, "megaphone"],
+  [/\btelas?\b|\bropa\b|camiseta|prenda|coleccion|vestido|patron(es)?\b|costura/, "shirt"],
+  [/reunion|\bmeeting|videollamada|entrevista|\bcita con|visita/, "meeting"],
+  [/clientes?\b|proveedor/, "person"],
+  [/\bweb\b|disen|\bapp\b|ordenador|informe|presentacion|programar|catalogo|\bseo\b/, "laptop"],
+  [/\bidea/, "idea"],
+  [/\bcafe\b|desayun|merienda/, "coffee"],
+  [/\bcenar?\b|\bcomida|\bcomer\b|almuerzo|almorzar|restaurante|cocina|receta/, "meal"],
+  [/lavadora|\blavar|limpi|colada|planchar|ordenar|fregar|basura/, "washing"],
+  [/\bcompra|\bsuper(mercado)?\b|mercado|tienda/, "cart"],
+  [/\btren\b|\btranvia|estacion|\bbus\b|autobus|\bmetro\b/, "train"],
+  [/\bviaj|vuelo|avion|aeropuerto|vacaciones|maleta/, "plane"],
+  [/\bcoche|gasolina|\btaller|\bitv\b|aparca/, "car"],
+  [/\bpiso\b|alquiler|\bcasa\b|\bllaves?\b|mudanza/, "key"],
+  [/tramite|papeles|documento|prefect|pasaporte|\bdni\b|contrato|seguro\b|firmar/, "papers"],
+  [/\bcine\b|pelicula|concierto|teatro|museo|entradas|fiesta|partido/, "ticket"],
+  [/\bperr[oa]|\bgat[oa]\b|veterinari/, "pet"],
+  [/amig|familia|\bmama\b|\bpapa\b|\bpadres\b|herman|abuel|\bquedar\b/, "friends"],
+  [/planta|jardin|\bregar|flores/, "plant"],
+  [/dormir|siesta|acostar|descansar/, "bed"],
+  [/beber agua|\bagua\b|nadar|piscina/, "water"],
+  [/montana|senderis|pase(o|ar)|caminar|\bandar\b|\besqui|excursion|naturaleza/, "mountain"],
+  [/\bleer|lectura|\blibro|estudiar|\bcurso/, "book"],
+  [/frances|\bdalf/, "cafe"],
+  [/\bgym\b|gimnasio|entren|\bpesas\b|\bdeporte/, "dumbbell"],
+  [/\bescribir|\bdiario\b|\bcarta\b/, "writing"],
+];
+
+const FALLBACK: Record<Task["area"], ArtKind> = {
+  grelez: "laptop", calendario: "star", personal: "star", gym: "dumbbell", frances: "cafe",
+};
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const find = (rules: Rule[], text: string) => rules.find(([re]) => re.test(text))?.[1];
+
+export function artFor(title: string, area?: Task["area"] | null, fallback?: ArtKind): ArtKind {
+  const text = plain(title);
+  if (area === "gym") return find(GYM, text) ?? fallback ?? FALLBACK.gym;
+  if (area === "frances") return find(FRENCH, text) ?? fallback ?? FALLBACK.frances;
+  // Fuera de Gym solo se buscan los deportes inequívocos ("fondos" o "remo" pueden ser otra cosa).
+  const sport = /\bcorrer|running|rocodromo|escalada|dominada|sentadilla|flexiones/.test(text) ? find(GYM, text) : undefined;
+  return sport ?? find(GENERAL, text) ?? fallback ?? (area ? FALLBACK[area] : "clock");
+}
