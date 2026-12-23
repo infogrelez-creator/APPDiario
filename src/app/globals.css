@@ -91,6 +91,8 @@ main.home { max-width: none; padding: 0 0 44px; }
 .hello p { margin: 0; font-weight: 500; }
 .hello h1 { margin: 4px 0 8px; font-size: 38px; line-height: 40px; font-weight: 700; }
 .hello .counter { font-size: 17px; font-weight: 600; min-height: 24px; }
+@media (max-width: 379px) { .hello h1 { font-size: 34px; line-height: 36px; } }
+@media (max-width: 339px) { .hello h1 { font-size: 30px; line-height: 32px; } }
 .cols { max-width: 600px; margin: 0 auto; padding: 0 18px; }
 .next { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; margin-top: 18px; padding: 12px; background: var(--card); border-radius: var(--r-lg); }
 .next-label { grid-column: 1 / -1; font-size: 14px; line-height: 20px; color: var(--muted); }

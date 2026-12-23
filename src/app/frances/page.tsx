@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Check, { Mark } from "@/components/Check";
 import Icon from "@/components/Icon";
@@ -305,6 +305,7 @@ function Vocabulario() {
   const [review, setReview] = useState<VocabItem[] | null>(null);
   const [show, setShow] = useState(false);
   const [q, setQ] = useState("");
+  const focusKnown = useRef(false);
 
   const load = useCallback(async () => setItems(await (await getStore()).vocab()), []);
   useEffect(() => {
@@ -337,10 +338,12 @@ function Vocabulario() {
         {show ? (
           <div className="two">
             <button className="btn sec" onClick={() => mark(v, false)}>Aún no</button>
-            <button className="btn" onClick={() => mark(v, true)}>La sé</button>
+            <button className="btn" onClick={() => mark(v, true)}
+              ref={(el) => { if (el && focusKnown.current) { focusKnown.current = false; el.focus(); } }}>La sé</button>
           </div>
         ) : (
-          <button className="btn block" onClick={() => setShow(true)}>Ver traducción</button>
+          <button className="btn block"
+            onClick={(e) => { focusKnown.current = document.activeElement === e.currentTarget; setShow(true); }}>Ver traducción</button>
         )}
         <button className="link center" onClick={() => setReview(null)}>Salir del repaso</button>
       </>

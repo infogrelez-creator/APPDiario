@@ -118,7 +118,8 @@ export default function Home() {
   // El entreno ya sale como tarea: su cita en el calendario no se repite.
   const gymTask = tasks.some((t) => t.area === "gym");
   const upcoming = (events ?? []).filter((e) => (e.end ?? e.start ?? "99") >= hhmm);
-  const gymDone = gymTask && tasks.every((t) => t.area !== "gym" || t.done);
+  const gymToday = tasks.filter((t) => t.area === "gym" && t.due_date === day);
+  const gymDone = gymToday.length > 0 && gymToday.every((t) => t.done);
   const next = upcoming.find((e) => e.start && !(e.area === "gym" && gymDone));
   const items: Item[] = [
     ...upcoming

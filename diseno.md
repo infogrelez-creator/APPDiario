@@ -42,7 +42,7 @@ Las ilustraciones (`Scene.tsx`, `Thumb.tsx`) se conservan tal cual. Solo cambian
 
 | Uso | Móvil | Desde 900 px |
 |---|---|---|
-| Saludo de la portada | 38/40, SC 700 | 56/56 |
+| Saludo de la portada | 38/40, SC 700 (por debajo de 380 px, 34/36; por debajo de 340 px, 30/32) | 56/56 |
 | Título de sección | 34/36, SC 700 | 40/42 |
 | Título de panel (Torso B) | 26/30, SC 700 | igual |
 | Nombre en los botones de la portada | 24/28, SC 700 (Grelez 32/34) | igual |
