@@ -1,18 +1,19 @@
 "use client";
 import { ensureCurrentPlans } from "@/app/gym/sync";
 import { useCallback, useEffect, useState } from "react";
-import Check, { Mark } from "@/components/Check";
+import { Mark } from "@/components/Check";
 import Icon from "@/components/Icon";
+import TaskRow, { sectionLink } from "@/components/TaskRow";
 import Top from "@/components/Top";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { useTasks } from "@/lib/useTasks";
-import { addMinutes, getStore, parseQuick } from "@/lib/store";
+import { addMinutes, getStore, parseQuick, quickHint } from "@/lib/store";
 import type { CalEvent, Task } from "@/lib/supabase";
 
 const iso = (d: Date) => d.toLocaleDateString("sv-SE");
-const AREA_LABEL: Record<Task["area"], string> = { grelez: "Grelez", calendario: "Personal", personal: "Personal", gym: "Gym", frances: "Francés" };
+const AREAS = ["grelez", "personal", "gym", "frances"] as const;
 /** Las antiguas tareas "calendario" se muestran como personales. */
 const group = (a: Task["area"]) => (a === "calendario" ? "personal" : a);
 
@@ -24,7 +25,7 @@ export default function Page() {
 
 function Calendario({ today }: { today: string }) {
   const [date, setDate] = useState(today);
-  const { tasks, add, toggle, remove } = useTasks(date);
+  const { tasks, add, toggle, remove, postpone } = useTasks(date);
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -67,8 +68,7 @@ function Calendario({ today }: { today: string }) {
     await (await getStore()).deleteEvent(ev.id);
   };
 
-  const pending = tasks.filter((t) => !t.parent_id);
-  const areas = (["grelez", "personal", "gym", "frances"] as const).filter((a) => pending.some((t) => group(t.area) === a));
+  const list = tasks.filter((t) => !t.parent_id).sort((a, b) => AREAS.indexOf(group(a.area)) - AREAS.indexOf(group(b.area)));
   const isToday = date === today;
   const nowHHMM = new Date().toTimeString().slice(0, 5);
 
@@ -87,7 +87,7 @@ function Calendario({ today }: { today: string }) {
         />
         <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
       </form>
-      <p className="hint">Empieza con una hora para crear un evento. Sin hora, se guarda como tarea del día.</p>
+      <p className="hint" aria-live="polite">{text.trim() ? quickHint(text, date, today) : null}</p>
 
       <h2 className="section">Agenda</h2>
       <div className="list">
@@ -101,10 +101,10 @@ function Calendario({ today }: { today: string }) {
             const live = isToday && ev.start != null && ev.start <= nowHHMM && (ev.end ?? ev.start) >= nowHHMM;
             return (
               <div key={ev.id} className={`event ${past ? "past" : ""}`}>
-                <button className="row" aria-expanded={open === ev.id} onClick={() => setOpen(open === ev.id ? null : ev.id)}>
-                  <span className="time">
+                <button className="row lrow" aria-expanded={open === ev.id} onClick={() => setOpen(open === ev.id ? null : ev.id)}>
+                  <span className="lead hour">
                     {ev.start ?? "Todo"}
-                    <span>{ev.end ?? "el día"}</span>
+                    <small>{ev.end ?? "el día"}</small>
                   </span>
                   <Thumb kind={artFor(ev.title, ev.area)} area={ev.area} />
                   <span className="grow">
@@ -121,25 +121,16 @@ function Calendario({ today }: { today: string }) {
       </div>
 
       <h2 className="section">Tareas {isToday ? "de hoy" : "del día"}</h2>
-      {areas.length === 0 ? (
-        <div className="list"><Empty kind="star" area="calendario">Nada pendiente.</Empty></div>
-      ) : (
-        areas.map((a) => (
-          <div key={a} className="group">
-            <h3 className="glabel">{AREA_LABEL[a]}</h3>
-            <div className="list">
-              {pending.filter((t) => group(t.area) === a).map((t) => (
-                <div key={t.id} className={`row ${t.done ? "done" : ""}`}>
-                  <Check on={t.done} label={`${t.done ? "Desmarcar" : "Tachar"}: ${t.title}`} onClick={() => toggle(t)} />
-                  <Thumb kind={artFor(t.title, t.area)} area={a} />
-                  <div className="grow title">{t.title}</div>
-                  <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))
-      )}
+      <div className="list">
+        {list.length === 0 ? (
+          <Empty kind="star" area="calendario">Nada pendiente.</Empty>
+        ) : (
+          list.map((t) => (
+            <TaskRow key={t.id} task={t} area={group(t.area)} onToggle={() => toggle(t)} onDelete={() => remove(t)}
+              onPostpone={() => postpone(t)} {...sectionLink(t.area)} />
+          ))
+        )}
+      </div>
     </main>
   );
 }

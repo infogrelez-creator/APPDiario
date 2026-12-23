@@ -46,7 +46,16 @@ const FRENCH: Rule[] = [
   [/teoria|libro|dalf|examen/, "book"],
 ];
 
+// El verbo con el que empieza el título manda sobre lo que venga después.
+const START: Rule[] = [
+  [/^(llamar|llama|telefonear)\b/, "phone"],
+  [/^(cafe\b|desayun)/, "coffee"],
+  [/^(escribir a\b|correo\b|e?-?mail)/, "mail"],
+];
+
 const GENERAL: Rule[] = [
+  // Antes que "enviar": enviar una factura no es un paquete.
+  [/factura|presupuesto/, "invoice"],
   [/paquete|\benvi(o|os|ar)\b|\bpedidos?\b|almacen|\bstock|inventario|entrega|devolucion/, "parcel"],
   [/\bregalo|cumple(anos)?\b|navidad|\breyes\b/, "gift"],
   [/dentista|\bmuela|\bdientes?\b/, "tooth"],
@@ -56,7 +65,7 @@ const GENERAL: Rule[] = [
   [/\be-?mails?\b|\bcorreos?\b|newsletter|\bresponder|\bcontestar/, "mail"],
   [/\bcine\b|pelicula|concierto|teatro|museo|entradas|fiesta|partido/, "ticket"],
   [/reunion|\breunir|\bmeeting|videollamada|entrevista|\bcita con|visita/, "meeting"],
-  [/factura|presupuesto|contab|\brenta\b|hacienda|\biva\b|impuesto|gestor/, "invoice"],
+  [/contab|\brenta\b|hacienda|\biva\b|impuesto|gestor/, "invoice"],
   [/\bpaga|\bcobr|\bbanco|transferencia|tarjeta|dinero|\bahorr/, "card"],
   [/instagram|tiktok|linkedin|\bredes\b|marketing|campana|anuncio|publica|promo/, "megaphone"],
   [/\btelas?\b|\bropa\b|camiseta|prenda|coleccion|vestido|patron(es)?\b|costura/, "shirt"],
@@ -93,11 +102,11 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 const find = (rules: Rule[], text: string) => rules.find(([re]) => re.test(text))?.[1];
 
 export function artFor(title: string, area?: Task["area"] | null, fallback?: ArtKind): ArtKind {
-  const text = plain(title);
+  const text = plain(title).trim();
   if (area === "gym") return find(GYM, text) ?? fallback ?? FALLBACK.gym;
   if (area === "frances") return find(FRENCH, text) ?? fallback ?? FALLBACK.frances;
   // Fuera de Gym solo se buscan los deportes inequívocos ("fondos" o "remo" pueden ser otra cosa),
   // y en Grelez ninguno: "escalar" ahí habla del negocio.
   const sport = area !== "grelez" && /\bcorrer|running|rocodromo|\bescala(r|da)\b|dominada|sentadilla|flexiones/.test(text) ? find(GYM, text) : undefined;
-  return sport ?? find(GENERAL, text) ?? fallback ?? (area ? FALLBACK[area] : "clock");
+  return find(START, text) ?? sport ?? find(GENERAL, text) ?? fallback ?? (area ? FALLBACK[area] : "clock");
 }

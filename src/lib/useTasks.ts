@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { today, type Task } from "./supabase";
+import { addDays } from "./gym";
 import { getStore, type NewTask } from "./store";
 import { useNow } from "./useNow";
 
@@ -47,5 +48,11 @@ export function useTasks(day?: string) {
     await (await getStore()).deleteTask(task.id);
   };
 
-  return { tasks, loading, add, toggle, remove, reload: load };
+  /** Deja la tarea para mañana (respecto a hoy, se mire el día que se mire). */
+  const postpone = async (task: Task) => {
+    await (await getStore()).updateTask(task.id, { due_date: addDays(today(), 1) });
+    load();
+  };
+
+  return { tasks, loading, add, toggle, remove, postpone, reload: load };
 }

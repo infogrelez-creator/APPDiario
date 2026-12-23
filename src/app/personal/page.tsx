@@ -2,14 +2,16 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Check from "@/components/Check";
+import DeleteButton from "@/components/DeleteButton";
 import Icon from "@/components/Icon";
 import Tabs from "@/components/Tabs";
+import TaskRow from "@/components/TaskRow";
 import Top from "@/components/Top";
 import WeekNav from "@/components/WeekNav";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
-import { addMinutes, getStore, parseQuick } from "@/lib/store";
+import { addMinutes, getStore, parseQuick, quickHint } from "@/lib/store";
 import { addDays, weekStart } from "@/lib/gym";
 import type { CalEvent, Goal, Task } from "@/lib/supabase";
 
@@ -95,6 +97,10 @@ function Tareas({ today }: { today: string }) {
     await (await getStore()).updateTask(t.id, { done: !t.done });
     load();
   };
+  const postpone = async (t: Task) => {
+    await (await getStore()).updateTask(t.id, { due_date: addDays(today, 1) });
+    load();
+  };
   const remove = async (it: Item) => {
     const s = await getStore();
     if (it.kind === "task") await s.deleteTask(it.t.id);
@@ -120,13 +126,16 @@ function Tareas({ today }: { today: string }) {
           <input type="date" aria-label="Otro día" value={when} min={today} onChange={(e) => e.target.value && setWhen(e.target.value)} />
         </label>
       </div>
-      <p className="hint">Con hora se crea un evento en tu calendario. Sin hora, una tarea de ese día.</p>
+      <p className="hint" aria-live="polite">{text.trim() ? quickHint(text, when, today) : null}</p>
 
       {overdue.length > 0 && (
         <>
           <h2 className="section">Atrasadas</h2>
           <div className="list">
-            {overdue.map((t) => <TaskRow key={t.id} t={t} sub={dayLabel(t.due_date!, today)} onToggle={() => toggle(t)} onDelete={() => remove({ kind: "task", t })} />)}
+            {overdue.map((t) => (
+              <TaskRow key={t.id} task={t} area="personal" meta={<span className="sub">{dayLabel(t.due_date!, today)}</span>}
+                onToggle={() => toggle(t)} onDelete={() => remove({ kind: "task", t })} onPostpone={() => postpone(t)} />
+            ))}
           </div>
         </>
       )}
@@ -143,13 +152,13 @@ function Tareas({ today }: { today: string }) {
               .sort((a, b) => (a.kind === "event" ? a.e.start ?? "" : "99") .localeCompare(b.kind === "event" ? b.e.start ?? "" : "99"))
               .map((it) =>
                 it.kind === "task" ? (
-                  <TaskRow key={it.t.id} t={it.t} onToggle={() => toggle(it.t)} onDelete={() => remove(it)} />
+                  <TaskRow key={it.t.id} task={it.t} area="personal" onToggle={() => toggle(it.t)} onDelete={() => remove(it)} onPostpone={() => postpone(it.t)} />
                 ) : (
-                  <div key={it.e.id} className="row">
-                    <div className="time">{it.e.start}</div>
+                  <div key={it.e.id} className="row lrow">
+                    <div className="lead hour">{it.e.start ?? <>Todo<small>el día</small></>}</div>
                     <Thumb kind={artFor(it.e.title, "personal")} area="personal" />
                     <div className="grow title">{it.e.title}</div>
-                    <button className="iconbtn" onClick={() => remove(it)} aria-label={`Borrar: ${it.e.title}`}><Icon name="x" /></button>
+                    <DeleteButton name={it.e.title} onDelete={() => remove(it)} />
                   </div>
                 ),
               )}
@@ -157,20 +166,6 @@ function Tareas({ today }: { today: string }) {
         </div>
       ))}
     </>
-  );
-}
-
-function TaskRow({ t, sub, onToggle, onDelete }: { t: Task; sub?: string; onToggle: () => void; onDelete: () => void }) {
-  return (
-    <div className={`row ${t.done ? "done" : ""}`}>
-      <Check on={t.done} label={`${t.done ? "Desmarcar" : "Tachar"}: ${t.title}`} onClick={onToggle} />
-      <Thumb kind={artFor(t.title, "personal")} area="personal" />
-      <div className="grow">
-        <div className="title">{t.title}</div>
-        {sub && <div className="sub">{sub}</div>}
-      </div>
-      <button className="iconbtn" onClick={onDelete} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
-    </div>
   );
 }
 
@@ -235,22 +230,18 @@ function Objetivos({ today }: { today: string }) {
       {!isPast && (
         <form onSubmit={add}>
           <div className="add">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nuevo objetivo (p. ej. Leer 30 min)" aria-label="Nuevo objetivo" enterKeyHint="done" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nuevo objetivo" aria-label="Nuevo objetivo" enterKeyHint="done" />
             <button className="btn square" aria-label="Añadir objetivo"><Icon name="plus" /></button>
           </div>
-          <div className="chips" role="group" aria-label="Veces en la semana">
-            <span className="hint full">Veces en la semana:</span>
-            {[1, 2, 3, 5, 7].map((n) => (
-              <button key={n} type="button" className="chip" aria-pressed={target === n} onClick={() => setTarget(n)}>{n}</button>
-            ))}
-          </div>
+          {title.trim() && (
+            <div className="chips" role="group" aria-label="Veces en la semana">
+              <span className="hint full">Veces en la semana:</span>
+              {[1, 2, 3, 5, 7].map((n) => (
+                <button key={n} type="button" className="chip" aria-pressed={target === n} onClick={() => setTarget(n)}>{n}</button>
+              ))}
+            </div>
+          )}
         </form>
-      )}
-
-      {prevOpen.length > 0 && !isPast && (
-        <button className="btn sec block" style={{ marginBottom: 12 }} onClick={carryOver}>
-          Traer {prevOpen.length} objetivo{prevOpen.length > 1 ? "s" : ""} sin cumplir de la semana pasada
-        </button>
       )}
 
       <div className="list">
@@ -272,13 +263,19 @@ function Objetivos({ today }: { today: string }) {
                   {g.target > 1 && <div className="sub">{g.progress}/{g.target} veces</div>}
                   {g.target > 1 && g.progress > 0 && <button className="link" onClick={() => bump(g, -1)}>Deshacer</button>}
                 </div>
-                <button className="iconbtn" onClick={async () => { await (await getStore()).deleteGoal(g.id); load(); }} aria-label={`Borrar: ${g.title}`}><Icon name="x" /></button>
+                <DeleteButton name={g.title} onDelete={async () => { await (await getStore()).deleteGoal(g.id); load(); }} />
               </div>
               {g.target > 1 && <div className="gbar"><div style={{ width: `${(g.progress / g.target) * 100}%` }} /></div>}
             </div>
           );
         })}
       </div>
+
+      {prevOpen.length > 0 && !isPast && (
+        <button className="btn sec block" style={{ marginTop: 12 }} onClick={carryOver}>
+          Traer {prevOpen.length} objetivo{prevOpen.length > 1 ? "s" : ""} sin cumplir de la semana pasada
+        </button>
+      )}
     </>
   );
 }

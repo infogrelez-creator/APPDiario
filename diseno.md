@@ -45,7 +45,7 @@ Las ilustraciones (`Scene.tsx`, `Thumb.tsx`) se conservan tal cual. Solo cambian
 | Saludo de la portada | 38/40, SC 700 (por debajo de 380 px, 34/36; por debajo de 340 px, 30/32) | 56/56 |
 | Título de sección | 34/36, SC 700 | 40/42 |
 | Título de panel (Torso B) | 26/30, SC 700 | igual |
-| Nombre en los botones de la portada | 24/28, SC 700 (Grelez 32/34) | igual |
+| Nombre en los botones de la portada | 21/24, SC 700 (fila de tres: 18/22) | 24/28 |
 | Título de grupo (Agenda, Tareas de hoy) | 19/24, SC 600, sin mayúsculas | igual |
 | Texto y filas | 17/24, 400; título de fila 500 | igual |
 | Secundario | 14/20, 400 | igual |
@@ -65,41 +65,41 @@ Los campos, 16 px como mínimo (si no, iOS hace zoom).
 
 Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
-**Portada, móvil**
+**Portada, móvil** (corregida el 23-dic tras la crítica): manda lo que hay que hacer. Las secciones van después y caben casi enteras en la primera pantalla de 844 px.
 ```
 ┌──────────────────────────┐
 │ Jueves, 24 de diciembre  │
-│ Buenos días, Pedro       │
-│ 3 de 10 tareas hechas    │
-│   /\    /\  Belledonne   │
-│ ≈≈≈≈≈≈≈ niebla ≈≈≈≈≈≈≈≈  │  baja al tachar
+│ Buenos días, Pedro       │  paisaje de 248 px
+│ 1 de 8 tareas hechas     │
+│ ≈≈≈≈≈≈≈ niebla ≈≈≈≈≈≈≈≈  │  baja en el momento de tachar
 ├──────────────────────────┤
-│ Lo próximo               │  franja --card, enlace a Calendario
-│ 11:30  Reunión con Marta │  la hora en --accent
-├──────────────────────────┤
-│ Grelez      [dibujo    ] │  más grande
-│ 3 pendientes             │
+│ 11:30 [d] Reunión  Lo próximo
+│  ○    [d] Llamar a Marta │  se tacha aquí mismo
+│  ○    [d] Enviar factura │  1 cita + 3 tareas
+│  ○    [d] Presentación   │
+│ Ver las 10 de hoy        │  despliega el resto
 ├────────────┬─────────────┤
-│ [dibujo]   │ [dibujo]    │
-│ Calendario │ Personal    │
-├────────────┼─────────────┤
-│ Gym        │ Francés     │
-└────────────┴─────────────┘
-  Lo que te queda hoy
-  (dibujos en 3 columnas)
+│ Grelez     │ Calendario  │  dibujo + nombre + cuenta
+├───────┬────┴───┬─────────┤
+│Persona│  Gym   │ Francés │
+└───────┴────────┴─────────┘
 ```
-Los cinco botones: dibujo sobre su cielo y debajo el nombre en tinta sobre `--card`. "Lo próximo" solo sale si queda una cita con hora hoy; si no, no hay franja.
+**Portada, desde 900 px:** paisaje a todo el ancho (320 px), contenido de 1080 px en dos columnas iguales: a la izquierda la lista de hoy entera; a la derecha las cinco secciones.
 
-**Portada, desde 900 px:** paisaje a todo el ancho (320 px de alto), contenido de 1080 px en dos columnas: a la izquierda (7/12) lo próximo y los cinco botones; a la derecha (5/12) "Lo que te queda hoy".
+**Fila de tarea:** una sola pieza (`TaskRow`) en toda la app. Primera columna de 44 px (casilla u hora), dibujo, título, flecha. Todos los dibujos caen en la misma vertical. Sin aspa de borrar: al tocar el título se despliegan "Pasar a mañana" (Grelez y Personal, sin hacer), "Abrir Gym" o "Abrir Francés" y "Borrar". Borrar nunca está a un toque: las aspas de ideas, objetivos, entrenos y citas piden un segundo toque.
 
-**Interiores:** cabecera con su cielo y dibujo, título en tinta; pestañas; una sola acción en `--accent`. En Gym hoy es "Registrar entreno de hoy"; en Francés "Hecho" o "Corregir con Claude"; en Grelez, Calendario y Personal el botón de añadir. "Priorizar mi día con Claude" y el temporizador son secundarios. Con el temporizador en marcha, su acción pasa a ser la principal.
+**Cuentas:** cada número cuenta una sola cosa. Calendario cuenta citas; las demás secciones, tareas sin hacer.
+
+**Gráficas de progreso:** sin carril de fondo (un carril lleno parece un 100 %). Las columnas nacen de una línea de base.
+
+**Interiores:** cabecera con su cielo y dibujo, título en tinta; pestañas; una sola acción en `--accent`. En Gym hoy es "Registrar entreno de hoy"; en Francés "Empezar con…" / "Seguir con…", "Hecho" o "Corregir con Claude"; en Grelez, Calendario y Personal el botón de añadir. "Priorizar con Claude" y el temporizador son secundarios. Con el temporizador en marcha, su acción pasa a ser la principal.
 
 ## El gesto: la niebla
 
 Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 0.95, 0.75 y 0.55), detrás de los textos y delante de montañas y casas.
 
 - `niebla = tareas de hoy sin hacer / tareas de hoy` (solo tareas de primer nivel). Con 1 tapa casi todas las montañas y deja ver las cumbres; con 0 no hay niebla. Entre medias, baja en proporción.
-- Al volver a la portada tras tachar, se desplaza desde su altura anterior (guardada en `sessionStorage`) en 900 ms. Con `prefers-reduced-motion`, salta directa.
+- Al tachar en la portada baja al momento; al volver de otra sección, se desplaza desde su altura anterior (guardada en `sessionStorage`) en 900 ms. Con `prefers-reduced-motion`, salta directa.
 - Sin tareas hoy: paisaje despejado y sin contador. Todas hechas: "Tareas hechas. Día despejado."
 - El teleférico y el sol quedan siempre por encima de la niebla: es lo que pasa de verdad al subir.
 - La información está también en el texto; el dibujo es `aria-hidden`.
@@ -109,9 +109,9 @@ Cielo del paisaje: día `#BFD5DF` plano; tarde `#E3C9B8`; noche `#14222B` con te
 ## Textos
 
 - Contador: "3 de 10 tareas hechas" (singular: "0 de 1 tarea hecha"). Terminado: "Tareas hechas. Día despejado."
-- Franja: "Lo próximo". Si ya ha empezado: "Ahora".
-- Botones de portada: "3 pendientes", "1 pendiente", "Al día".
-- "Priorizar mi día con Claude", "Rehacer el plan con Claude", "Preparar esta semana con Claude", "Corregir con Claude", "Temporizador EMOM / AMRAP", "Sin pesas hoy: cambiar por CrossFit con peso corporal", "Pasar a tarea".
+- Etiqueta de la primera cita: "Lo próximo". Si ya ha empezado: "Ahora".
+- Botones de portada: "3 pendientes", "1 pendiente", "Al día". Calendario: "3 citas", "1 cita", "Sin citas".
+- "Priorizar con Claude", "Rehacer el plan con Claude", "Preparar esta semana con Claude", "Corregir con Claude", "Temporizador EMOM / AMRAP", "Sin pesas hoy: cambiar por CrossFit con peso corporal", "Pasar a tarea".
 - Nada de lo demás cambia.
 
 ## Remates

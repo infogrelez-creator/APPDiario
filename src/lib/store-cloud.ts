@@ -43,7 +43,7 @@ export const cloudStore: Store = {
   },
   async updateTask(id, patch) {
     must(await supabase.from("tasks").update(patch).eq("id", id));
-    if ("done" in patch || "title" in patch) api("/api/notion", { taskId: id }).catch(() => {});
+    if ("done" in patch || "title" in patch || "due_date" in patch) api("/api/notion", { taskId: id }).catch(() => {});
   },
   async deleteTask(id) {
     must(await supabase.from("tasks").delete().eq("id", id));

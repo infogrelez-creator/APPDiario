@@ -80,7 +80,20 @@ function loadSession(date: string): Promise<FrSession> {
 function Hoy({ today }: { today: string }) {
   const [session, setSession] = useState<FrSession | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<Block | null>("noticias");
+  const [open, setOpen] = useState<Block | null>(null);
+  const rows = useRef<Partial<Record<Block, HTMLButtonElement | null>>>({});
+  // Bloque recién abierto desde un botón que desaparece: recibe el foco y, si toca, sube arriba.
+  const jump = useRef<{ key: Block; scroll: boolean } | null>(null);
+  useEffect(() => {
+    const j = jump.current;
+    const row = j && rows.current[j.key];
+    if (!row) return;
+    jump.current = null;
+    row.focus({ preventScroll: true });
+    if (!j.scroll) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [open]);
   const [racha, setRacha] = useState(0);
 
   useEffect(() => {
@@ -105,13 +118,17 @@ function Hoy({ today }: { today: string }) {
     const done = [...session.done, b];
     update({ done });
     // La redacción se queda abierta para leer la corrección.
-    if (b !== "escritura") setOpen(BLOCKS.find((x) => !done.includes(x.key))?.key ?? null);
+    if (b === "escritura") return;
+    const following = BLOCKS.find((x) => !done.includes(x.key))?.key ?? null;
+    if (following) jump.current = { key: following, scroll: true };
+    setOpen(following);
   };
 
   if (error) return <div className="list"><p className="empty error-msg" role="alert">{error}</p></div>;
   if (!session) return <p className="empty">Preparando tu sesión…</p>;
   const c = session.content;
   const pct = Math.min(100, (session.minutes / GOAL_MIN) * 100);
+  const todo = BLOCKS.find((b) => !session.done.includes(b.key));
 
   return (
     <>
@@ -123,6 +140,11 @@ function Hoy({ today }: { today: string }) {
         </div>
         <div className="fr-bar" role="progressbar" aria-label="Minutos de la sesión de hoy" aria-valuemin={0} aria-valuemax={GOAL_MIN} aria-valuenow={session.minutes}><div style={{ width: `${pct}%` }} /></div>
       </div>
+      {!open && todo && (
+        <button className="btn block" style={{ marginBottom: 12 }} onClick={() => { jump.current = { key: todo.key, scroll: false }; setOpen(todo.key); }}>
+          {session.done.length ? "Seguir" : "Empezar"} con {todo.label}
+        </button>
+      )}
       {c.sample && (
         <p className="hint">Sesión de ejemplo. Cuando conectemos Claude, cada día a las 9:00 tendrás una nueva con noticias reales.</p>
       )}
@@ -132,7 +154,7 @@ function Hoy({ today }: { today: string }) {
           const isDone = session.done.includes(b.key);
           return (
             <div key={b.key} className="event">
-              <button className="row" aria-expanded={open === b.key} onClick={() => setOpen(open === b.key ? null : b.key)}>
+              <button ref={(el) => { rows.current[b.key] = el; }} className="row" aria-expanded={open === b.key} onClick={() => setOpen(open === b.key ? null : b.key)}>
                 <Mark on={isDone} />
                 <Thumb kind={BLOCK_ART[b.key]} area="frances" />
                 <span className="grow">
@@ -351,21 +373,26 @@ function Vocabulario() {
   }
 
   const shown = items.filter((v) => !q || `${v.word} ${v.translation}`.toLowerCase().includes(q.toLowerCase()));
+  if (!items.length) return (
+    <div className="list"><Empty kind="vocab" area="frances">Guarda el vocabulario de cada sesión para repasarlo aquí.</Empty></div>
+  );
   return (
     <>
       <div className="stats two-up">
         <div><b>{items.length}</b><span>palabras</span></div>
         <div><b>{items.length - pending.length}</b><span>dominadas</span></div>
       </div>
-      <button className="btn block" disabled={!pending.length} style={{ marginBottom: 18 }}
-        onClick={() => { setReview([...pending].sort(() => Math.random() - 0.5).slice(0, 15)); setShow(false); }}>
-        {pending.length === 1 ? "Repasar 1 palabra" : pending.length ? `Repasar ${Math.min(15, pending.length)} palabras` : "Nada que repasar"}
-      </button>
+      {pending.length > 0 && (
+        <button className="btn block" style={{ marginBottom: 18 }}
+          onClick={() => { setReview([...pending].sort(() => Math.random() - 0.5).slice(0, 15)); setShow(false); }}>
+          {pending.length === 1 ? "Repasar 1 palabra" : `Repasar ${Math.min(15, pending.length)} palabras`}
+        </button>
+      )}
       <div className="add">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar palabra…" aria-label="Buscar palabra" type="search" />
       </div>
       <div className="list">
-        {shown.length === 0 ? <Empty kind="vocab" area="frances">{items.length ? "Sin resultados." : "Guarda el vocabulario de cada sesión para repasarlo aquí."}</Empty> : shown.map((v) => (
+        {shown.length === 0 ? <Empty kind="vocab" area="frances">Sin resultados.</Empty> : shown.map((v) => (
           <div key={v.id} className="row">
             <div className="grow"><div className="title" lang="fr">{v.word}</div><div className="sub">{v.translation}</div></div>
             <Check on={v.known} label={`Dominada: ${v.word}`} onClick={() => mark(v, !v.known)} />

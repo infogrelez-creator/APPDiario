@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import Check from "@/components/Check";
+import DeleteButton from "@/components/DeleteButton";
 import Icon from "@/components/Icon";
 import Tabs from "@/components/Tabs";
+import TaskRow from "@/components/TaskRow";
 import Top from "@/components/Top";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
@@ -37,7 +38,7 @@ function Grelez() {
 }
 
 function Tareas() {
-  const { tasks, loading, add, toggle, remove, reload } = useTasks();
+  const { tasks, loading, add, toggle, remove, postpone, reload } = useTasks();
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,11 +82,14 @@ function Tareas() {
       </form>
 
       {plan && <p className="note" role="status">{!failed && <b>Claude: </b>}{plan}</p>}
-      <button className="btn sec block" onClick={prioritize} disabled={busy || !pending.length}>
-        {busy ? "Claude está pensando…" : "Priorizar mi día con Claude"}
-      </button>
-
-      <h2 className="section">Por hacer</h2>
+      <div className="section-row">
+        <h2 className="section">Por hacer</h2>
+        {(pending.length >= 2 || busy) && (
+          <button className="btn sec compact" onClick={prioritize} disabled={busy}>
+            {busy ? "Claude está pensando…" : "Priorizar con Claude"}
+          </button>
+        )}
+      </div>
       <div className="list">
         {loading ? (
           <p className="empty">Cargando…</p>
@@ -93,17 +97,12 @@ function Tareas() {
           <Empty kind="coffee" area="grelez">Nada pendiente. Buen trabajo.</Empty>
         ) : (
           pending.map((t) => (
-            <div key={t.id} className="row">
-              <Check on={false} label={`Tachar: ${t.title}`} onClick={() => toggle(t)} />
-              <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
-              <div className="grow">
-                <div className="title">{t.title}</div>
-                {t.priority_reason && <div className="sub">{t.priority_reason}</div>}
+            <TaskRow key={t.id} task={t} area="grelez" onToggle={() => toggle(t)} onDelete={() => remove(t)} onPostpone={() => postpone(t)}
+              meta={<>
+                {t.priority_reason && <span className="sub">{t.priority_reason}</span>}
                 {t.priority && <span className="tag">Prioridad {t.priority}</span>}
                 {t.due_date && t.due_date < today() && <span className="tag late">atrasada</span>}
-              </div>
-              <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
-            </div>
+              </>} />
           ))
         )}
       </div>
@@ -112,14 +111,7 @@ function Tareas() {
         <>
           <h2 className="section">Hechas hoy · {done.length}</h2>
           <div className="list">
-            {done.map((t) => (
-              <div key={t.id} className="row done">
-                <Check on label={`Desmarcar: ${t.title}`} onClick={() => toggle(t)} />
-                <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
-                <div className="grow title">{t.title}</div>
-                <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
-              </div>
-            ))}
+            {done.map((t) => <TaskRow key={t.id} task={t} area="grelez" onToggle={() => toggle(t)} onDelete={() => remove(t)} />)}
           </div>
         </>
       )}
@@ -171,7 +163,7 @@ function Ideas() {
                 <div className="sub">{new Date(i.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
                 <button className="link" onClick={() => toTask(i)}>Pasar a tarea</button>
               </div>
-              <button className="iconbtn" onClick={() => remove(i.id)} aria-label={`Borrar: ${i.text}`}><Icon name="x" /></button>
+              <DeleteButton name={i.text} onDelete={() => remove(i.id)} />
             </div>
           ))
         )}

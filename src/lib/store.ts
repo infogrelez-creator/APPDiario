@@ -73,6 +73,15 @@ export const addMinutes = (hhmm: string, mins: number) => {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
 
+/** Explica qué se va a guardar con lo que hay escrito en el campo rápido. */
+export function quickHint(text: string, date: string, today: string) {
+  const { start } = parseQuick(text);
+  if (start) return `Cita de ${start} a ${addMinutes(start, 60)}`;
+  if (date === today) return "Tarea para hoy";
+  const d = new Date(`${date}T12:00:00`);
+  return `Tarea para el ${d.toLocaleDateString("es-ES", { weekday: "long" })} ${d.getDate()}`;
+}
+
 export function sortTasks(ts: Task[]) {
   return [...ts].sort(
     (a, b) => (a.priority ?? 1e9) - (b.priority ?? 1e9) || a.created_at.localeCompare(b.created_at),

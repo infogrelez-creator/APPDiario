@@ -95,15 +95,13 @@ function ClientCard() {
       <label className="field"><span>Nombre *</span><input value={form.name} onChange={set("name")} autoFocus={isNew} /></label>
       <label className="field"><span>Empresa</span><input value={form.company ?? ""} onChange={set("company")} /></label>
       <label className="field"><span>A qué se dedica</span><input value={form.activity ?? ""} onChange={set("activity")} /></label>
-      <div className="two">
-        <label className="field"><span>Teléfono</span><input value={form.phone ?? ""} onChange={set("phone")} type="tel" /></label>
-        <label className="field">
-          <span>Email</span>
-          <input value={form.email ?? ""} onChange={set("email")} onBlur={() => setEmailLeft(true)} type="email" aria-label="Email"
-            aria-invalid={emailError || undefined} aria-describedby={emailError ? "email-error" : undefined} />
-          {emailError && <span id="email-error" className="small error-msg" role="alert">Falta algo: nombre@dominio.com</span>}
-        </label>
-      </div>
+      <label className="field"><span>Teléfono</span><input value={form.phone ?? ""} onChange={set("phone")} type="tel" /></label>
+      <label className="field">
+        <span>Email</span>
+        <input value={form.email ?? ""} onChange={set("email")} onBlur={() => setEmailLeft(true)} type="email" aria-label="Email"
+          aria-invalid={emailError || undefined} aria-describedby={emailError ? "email-error" : undefined} />
+        {emailError && <span id="email-error" className="small error-msg" role="alert">Falta algo: nombre@dominio.com</span>}
+      </label>
       <div className="two">
         <label className="field"><span>Dónde lo conocí</span><input value={form.met_where ?? ""} onChange={set("met_where")} /></label>
         <label className="field"><span>Cuándo</span><input value={form.met_when ?? ""} onChange={set("met_when")} type="date" /></label>

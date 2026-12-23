@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import DeleteButton from "@/components/DeleteButton";
 import Icon from "@/components/Icon";
 import Tabs from "@/components/Tabs";
 import Top from "@/components/Top";
@@ -136,7 +137,7 @@ function Hoy({ today }: { today: string }) {
           onDone={() => { setLogging(false); load(); }}
         />
       ) : (
-        <button className={`btn block ${timing ? "sec" : ""}`} style={{ margin: "12px 0" }} onClick={() => setLogging(true)}>
+        <button className={`btn block ${timing || done.length ? "sec" : ""}`} style={{ margin: "12px 0" }} onClick={() => setLogging(true)}>
           {done.length ? "Registrar otro entreno" : day?.type === "descanso" ? "Registrar entreno extra" : "Registrar entreno de hoy"}
         </button>
       )}
@@ -305,7 +306,7 @@ function WorkoutRow({ w, onDelete }: { w: Workout; onDelete?: () => void }) {
         <div className="sub">{summary(w)}{w.feeling ? ` · ${w.feeling}/5` : ""}</div>
       </div>
       {onDelete && (
-        <button className="iconbtn" aria-label={`Borrar: ${w.title ?? TYPE_LABEL[w.type]}`} onClick={async () => { await (await getStore()).deleteWorkout(w.id); onDelete(); }}><Icon name="x" /></button>
+        <DeleteButton name={w.title ?? TYPE_LABEL[w.type]} onDelete={async () => { await (await getStore()).deleteWorkout(w.id); onDelete(); }} />
       )}
     </div>
   );
@@ -487,12 +488,12 @@ function Progreso({ today }: { today: string }) {
           {stats.counts.map((c) => (
             <div key={c.week} className="bcol">
               <div className="btrack">
-                <div className="goalline" style={{ bottom: `${(4 / maxBar) * 100}%` }} />
                 <div className={`bfill ${c.count >= 4 ? "ok" : ""}`} style={{ height: `${(c.count / maxBar) * 100}%` }} />
               </div>
               <span>{new Date(`${c.week}T12:00:00`).getDate()}</span>
             </div>
           ))}
+          <div className="goalline" style={{ "--f": 4 / maxBar } as React.CSSProperties} />
         </div>
         <p className="hint" style={{ margin: "12px 0 0" }}>La línea marca tu objetivo de 4 días.</p>
       </div>
