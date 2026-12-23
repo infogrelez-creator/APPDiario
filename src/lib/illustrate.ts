@@ -34,7 +34,7 @@ const GYM: Rule[] = [
   [/\bcurl|biceps/, "curl"],
   [/plancha|hollow|abdominal|\bcore\b/, "plank"],
   [/carrera|\bcorrer|running|\btrote/, "run"],
-  [/rocodromo|escala(r|da)|boulder|bulder/, "climb"],
+  [/rocodromo|\bescala(r|da)\b|boulder|bulder/, "climb"],
   [/descanso|paseo|movilidad|estira/, "mountain"],
 ];
 
@@ -47,31 +47,32 @@ const FRENCH: Rule[] = [
 ];
 
 const GENERAL: Rule[] = [
+  [/paquete|\benvi(o|os|ar)\b|\bpedidos?\b|almacen|\bstock|inventario|entrega|devolucion/, "parcel"],
   [/\bregalo|cumple(anos)?\b|navidad|\breyes\b/, "gift"],
   [/dentista|\bmuela|\bdientes?\b/, "tooth"],
   [/\bmedic|doctor|hospital|farmacia|medicina|\bfisio|analisis|vacuna|psicolog/, "health"],
   [/peluquer|cortar(me)? el pelo|\bbarber/, "scissors"],
   [/\bllama|telefon|\bwhatsapp/, "phone"],
   [/\be-?mails?\b|\bcorreos?\b|newsletter|\bresponder|\bcontestar/, "mail"],
-  [/factura|presupuesto|contab|\biva\b|impuesto|gestor/, "invoice"],
+  [/\bcine\b|pelicula|concierto|teatro|museo|entradas|fiesta|partido/, "ticket"],
+  [/reunion|\breunir|\bmeeting|videollamada|entrevista|\bcita con|visita/, "meeting"],
+  [/factura|presupuesto|contab|\brenta\b|hacienda|\biva\b|impuesto|gestor/, "invoice"],
   [/\bpaga|\bcobr|\bbanco|transferencia|tarjeta|dinero|\bahorr/, "card"],
-  [/paquete|\benvi(o|os|ar)\b|\bpedidos?\b|almacen|\bstock|entrega|devolucion/, "parcel"],
   [/instagram|tiktok|linkedin|\bredes\b|marketing|campana|anuncio|publica|promo/, "megaphone"],
   [/\btelas?\b|\bropa\b|camiseta|prenda|coleccion|vestido|patron(es)?\b|costura/, "shirt"],
-  [/reunion|\bmeeting|videollamada|entrevista|\bcita con|visita/, "meeting"],
   [/clientes?\b|proveedor/, "person"],
   [/\bweb\b|disen|\bapp\b|ordenador|informe|presentacion|programar|catalogo|\bseo\b/, "laptop"],
   [/\bidea/, "idea"],
+  [/\btren\b|\btranvia|estacion|\bbus\b|autobus|\bmetro\b/, "train"],
+  [/\bviaj|vuelo|avion|aeropuerto|vacaciones|maleta/, "plane"],
+  [/\bbilletes?\b/, "ticket"],
   [/\bcafe\b|desayun|merienda/, "coffee"],
   [/\bcenar?\b|\bcomida|\bcomer\b|almuerzo|almorzar|restaurante|cocina|receta/, "meal"],
   [/lavadora|\blavar|limpi|colada|planchar|ordenar|fregar|basura/, "washing"],
   [/\bcompra|\bsuper(mercado)?\b|mercado|tienda/, "cart"],
-  [/\btren\b|\btranvia|estacion|\bbus\b|autobus|\bmetro\b/, "train"],
-  [/\bviaj|vuelo|avion|aeropuerto|vacaciones|maleta/, "plane"],
   [/\bcoche|gasolina|\btaller|\bitv\b|aparca/, "car"],
   [/\bpiso\b|alquiler|\bcasa\b|\bllaves?\b|mudanza/, "key"],
   [/tramite|papeles|documento|prefect|pasaporte|\bdni\b|contrato|seguro\b|firmar/, "papers"],
-  [/\bcine\b|pelicula|concierto|teatro|museo|entradas|fiesta|partido/, "ticket"],
   [/\bperr[oa]|\bgat[oa]\b|veterinari/, "pet"],
   [/amig|familia|\bmama\b|\bpapa\b|\bpadres\b|herman|abuel|\bquedar\b/, "friends"],
   [/planta|jardin|\bregar|flores/, "plant"],
@@ -95,7 +96,8 @@ export function artFor(title: string, area?: Task["area"] | null, fallback?: Art
   const text = plain(title);
   if (area === "gym") return find(GYM, text) ?? fallback ?? FALLBACK.gym;
   if (area === "frances") return find(FRENCH, text) ?? fallback ?? FALLBACK.frances;
-  // Fuera de Gym solo se buscan los deportes inequívocos ("fondos" o "remo" pueden ser otra cosa).
-  const sport = /\bcorrer|running|rocodromo|escalada|dominada|sentadilla|flexiones/.test(text) ? find(GYM, text) : undefined;
+  // Fuera de Gym solo se buscan los deportes inequívocos ("fondos" o "remo" pueden ser otra cosa),
+  // y en Grelez ninguno: "escalar" ahí habla del negocio.
+  const sport = area !== "grelez" && /\bcorrer|running|rocodromo|\bescala(r|da)\b|dominada|sentadilla|flexiones/.test(text) ? find(GYM, text) : undefined;
   return sport ?? find(GENERAL, text) ?? fallback ?? (area ? FALLBACK[area] : "clock");
 }

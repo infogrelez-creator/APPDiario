@@ -118,7 +118,10 @@ function Hoy({ today }: { today: string }) {
               ))}
             </ol>
           ) : (
-            <p>{day.note}</p>
+            <div className="pc-rest">
+              <Thumb kind={dayArt(day)} area="gym" size="lg" />
+              <p>{day.note}</p>
+            </div>
           )}
           {day.exercises.length > 0 && day.note && <p className="pc-note">{day.note}</p>}
         </div>
