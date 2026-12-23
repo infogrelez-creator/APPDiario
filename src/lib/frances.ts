@@ -62,34 +62,34 @@ export const SAMPLE: FrContent = {
   level: "C1",
   articles: [
     {
-      title: "La semaine de quatre jours séduit de plus en plus d'entreprises françaises",
-      source: "Texte d'exemple",
+      title: "La semaine de quatre jours séduit de plus en plus d’entreprises françaises",
+      source: "Texte d’exemple",
       url: null,
       text:
-        "Longtemps cantonnée à quelques start-up audacieuses, la semaine de quatre jours gagne du terrain dans l'Hexagone. " +
-        "Plusieurs PME affirment avoir constaté une baisse de l'absentéisme et une meilleure fidélisation de leurs salariés. " +
-        "Pour autant, les sceptiques soulignent que ce modèle, s'il convient aux métiers de bureau, demeure difficilement " +
+        "Longtemps cantonnée à quelques start-up audacieuses, la semaine de quatre jours gagne du terrain dans l’Hexagone. " +
+        "Plusieurs PME affirment avoir constaté une baisse de l’absentéisme et une meilleure fidélisation de leurs salariés. " +
+        "Pour autant, les sceptiques soulignent que ce modèle, s’il convient aux métiers de bureau, demeure difficilement " +
         "transposable aux secteurs soumis à une continuité de service, comme la santé ou la logistique. " +
-        "Les syndicats, quant à eux, réclament des garanties : il ne s'agirait pas de compresser cinq jours de travail en quatre " +
-        "au détriment de la santé des employés. Le débat, loin d'être tranché, met en lumière une question de fond : " +
-        "comment concilier performance économique et qualité de vie au travail ?",
+        "Les syndicats, quant à eux, réclament des garanties : il ne s’agirait pas de compresser cinq jours de travail en quatre " +
+        "au détriment de la santé des employés. Le débat, loin d’être tranché, met en lumière une question de fond : " +
+        "comment concilier performance économique et qualité de vie au travail ?",
       questions: [
-        "Quels avantages les PME mettent-elles en avant ?",
-        "Pourquoi certains secteurs seraient-ils réticents ?",
-        "Reformulez la « question de fond » soulevée en conclusion.",
+        "Quels avantages les PME mettent-elles en avant ?",
+        "Pourquoi certains secteurs seraient-ils réticents ?",
+        "Reformulez la « question de fond » soulevée en conclusion.",
       ],
     },
   ],
   theory: {
-    title: "Exprimer la concession : bien que, quoique, même si, pour autant",
+    title: "Exprimer la concession : bien que, quoique, même si, pour autant",
     body:
-      "La concession reconnaît un fait tout en affirmant qu'il n'empêche pas le reste. « Bien que » et « quoique » " +
-      "sont suivis du SUBJONCTIF. « Même si » est suivi de l'INDICATIF. « Pour autant » et « néanmoins » sont des " +
-      "connecteurs qui s'utilisent en début de phrase ou après le verbe. Au C1, variez-les pour nuancer votre argumentation.",
+      "La concession reconnaît un fait tout en affirmant qu’il n’empêche pas le reste. « Bien que » et « quoique » " +
+      "sont suivis du SUBJONCTIF. « Même si » est suivi de l’INDICATIF. « Pour autant » et « néanmoins » sont des " +
+      "connecteurs qui s’utilisent en début de phrase ou après le verbe. Au C1, variez-les pour nuancer votre argumentation.",
     examples: [
       "Bien que le modèle soit séduisant, il reste coûteux.",
       "Même si le modèle est séduisant, il reste coûteux.",
-      "Le modèle est séduisant. Il n'est pas pour autant applicable partout.",
+      "Le modèle est séduisant. Il n’est pas pour autant applicable partout.",
     ],
   },
   exercises: [
@@ -97,37 +97,37 @@ export const SAMPLE: FrContent = {
       prompt: "Bien que les résultats ___ encourageants, la direction reste prudente.",
       options: ["sont", "soient", "seront"],
       answer: 1,
-      explanation: "« Bien que » exige le subjonctif : soient.",
+      explanation: "« Bien que » exige le subjonctif : soient.",
     },
     {
-      prompt: "Même si l'entreprise ___ ses objectifs, elle devra recruter.",
+      prompt: "Même si l’entreprise ___ ses objectifs, elle devra recruter.",
       options: ["atteigne", "atteint", "atteindrait"],
       answer: 1,
-      explanation: "« Même si » est suivi de l'indicatif : atteint.",
+      explanation: "« Même si » est suivi de l’indicatif : atteint.",
     },
     {
-      prompt: "Le projet est ambitieux ; il n'est ___ irréaliste.",
+      prompt: "Le projet est ambitieux ; il n’est ___ irréaliste.",
       options: ["pour autant", "pourtant que", "bien que"],
       answer: 0,
-      explanation: "« pour autant » se place après le verbe dans une phrase négative.",
+      explanation: "« pour autant » se place après le verbe dans une phrase négative.",
     },
     {
       prompt: "___ il fasse beau, nous resterons travailler.",
       options: ["Même si", "Quoique", "Malgré"],
       answer: 1,
-      explanation: "« Quoique » + subjonctif (fasse). « Malgré » se construit avec un nom.",
+      explanation: "« Quoique » + subjonctif (fasse). « Malgré » se construit avec un nom.",
     },
     {
       prompt: "___ la crise, les ventes ont progressé.",
       options: ["Bien que", "Malgré", "Même si"],
       answer: 1,
-      explanation: "« Malgré » + nom. Les autres introduisent une proposition avec un verbe.",
+      explanation: "« Malgré » + nom. Les autres introduisent une proposition avec un verbe.",
     },
   ],
   vocab: [
     { word: "gagner du terrain", translation: "ganar terreno", example: "Le télétravail gagne du terrain." },
     { word: "la fidélisation", translation: "la fidelización", example: "La fidélisation des clients est prioritaire." },
-    { word: "transposable", translation: "trasladable, aplicable", example: "Ce modèle n'est pas transposable partout." },
+    { word: "transposable", translation: "trasladable, aplicable", example: "Ce modèle n’est pas transposable partout." },
     { word: "au détriment de", translation: "en detrimento de", example: "Produire vite, au détriment de la qualité." },
     { word: "trancher un débat", translation: "zanjar un debate", example: "Le gouvernement doit trancher." },
     { word: "concilier", translation: "conciliar", example: "Concilier vie privée et ambition." },
@@ -138,7 +138,7 @@ export const SAMPLE: FrContent = {
     type: "essai",
     words: 250,
     task:
-      "Essai argumenté (250 mots) : « La semaine de quatre jours est-elle une solution d'avenir pour les petites entreprises ? » " +
+      "Essai argumenté (250 mots) : « La semaine de quatre jours est-elle une solution d’avenir pour les petites entreprises ? » " +
       "Prenez position en vous appuyant sur des exemples concrets, et utilisez au moins trois connecteurs de concession.",
   },
 };

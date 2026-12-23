@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
+import Tabs from "@/components/Tabs";
 import type { PlanDay } from "@/lib/gym";
 
 /* ───────────── Música ───────────── */
@@ -62,26 +64,25 @@ export function Music({ day }: { day: PlanDay | undefined }) {
   return (
     <div className="music">
       <div className="music-row">
-        <span className="music-ico">♫</span>
-        <div className="music-txt">
+        <div>
           <b>Música para entrenar</b>
-          <span className="muted small">{mine ? "Tu playlist" : "Beast Mode (Spotify)"}</span>
+          <span className="sub">{mine ? "Tu playlist" : "Beast Mode (Spotify)"}</span>
         </div>
-        <button className="mbtn ghost" onClick={() => { setDraft(mine ?? ""); setEditing(!editing); }}>
+        <button className="btn sec" aria-expanded={editing} onClick={() => { setDraft(mine ?? ""); setEditing(!editing); }}>
           {mine ? "Cambiar" : "Poner la mía"}
         </button>
       </div>
       {editing && (
         <>
-          <div className="music-edit">
-            <input className="input" value={draft} onChange={(e) => { setDraft(e.target.value); setErr(false); }}
-              placeholder="Enlace de Spotify o YouTube" />
-            <button className="btn gymbtn" onClick={save}>Guardar</button>
+          <div className="add">
+            <input value={draft} onChange={(e) => { setDraft(e.target.value); setErr(false); }}
+              placeholder="Enlace de Spotify o YouTube" aria-label="Enlace de tu playlist" aria-invalid={err} />
+            <button className="btn sec" onClick={save}>Guardar</button>
           </div>
-          <p className="muted small" style={{ margin: "6px 2px 0" }}>
-            {err ? "Ese enlace no vale: pega uno de una playlist de Spotify o de YouTube." : "En Spotify: Compartir › Copiar enlace. Déjalo vacío para volver a la de por defecto."}{" "}
-            <a href={`https://open.spotify.com/search/${encodeURIComponent(q)}/playlists`} target="_blank" rel="noreferrer">Buscar playlists</a>
+          <p className={`hint ${err ? "error-msg" : ""}`} role={err ? "alert" : undefined}>
+            {err ? "Ese enlace no vale: pega uno de una playlist de Spotify o de YouTube." : "En Spotify, toca Compartir y luego Copiar enlace. Déjalo vacío para volver a la de por defecto."}
           </p>
+          <a className="link" href={`https://open.spotify.com/search/${encodeURIComponent(q)}/playlists`} target="_blank" rel="noreferrer">Buscar playlists</a>
         </>
       )}
       {embed && (
@@ -110,7 +111,7 @@ const PRESETS: Record<Mode, { label: string; min: number }> = {
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Temporizador con pitidos: cuenta atrás 3-2-1 antes de cada minuto (EMOM) y al final. */
-export function Timer({ day }: { day: PlanDay | undefined }) {
+export function Timer({ day, onActive }: { day: PlanDay | undefined; onActive: (active: boolean) => void }) {
   const crossfit = /crossfit/i.test(day?.title ?? "");
   const emomEx = (day?.exercises ?? []).filter((e) => e.name.startsWith("EMOM")).map((e) => e.name.split("·")[1]?.replace(/\(.*\)/, "").trim() ?? e.name);
   const [open, setOpen] = useState(crossfit);
@@ -137,6 +138,11 @@ export function Timer({ day }: { day: PlanDay | undefined }) {
   const running = startAt !== null && pausedAt === null && left > 0;
   const minute = Math.min(Math.floor(elapsed / 60) + 1, Math.ceil(mins));
   const inMin = 60 - (elapsed % 60);
+  const active = startAt !== null && left > 0;
+  useEffect(() => {
+    onActive(active);
+    return () => onActive(false);
+  }, [active, onActive]);
 
   const beep = (freq: number, dur: number) => {
     const c = ctx.current;
@@ -189,22 +195,21 @@ export function Timer({ day }: { day: PlanDay | undefined }) {
 
   if (!open) {
     return (
-      <button className="btn gymghost ghost big" onClick={() => setOpen(true)}>⏱ Temporizador EMOM / AMRAP</button>
+      <button className="btn sec block" aria-expanded={false} onClick={() => setOpen(true)}>Temporizador EMOM / AMRAP</button>
     );
   }
 
   const done = startAt !== null && left <= 0;
   const emomNow = mode === "emom" && emomEx.length ? emomEx[(minute - 1) % emomEx.length] : null;
+  const step = mode === "descanso" ? 0.5 : 1;
+  // Una sola acción principal: marcar vuelta o ronda si se puede; si no, empezar, pausar o seguir.
+  const counting = running && (mode === "crono" || mode === "amrap");
 
   return (
-    <div className={`timer ${running ? "on" : ""}`}>
+    <div className="timer">
       <div className="tm-top">
-        <div className="tabs tm-tabs">
-          {(Object.keys(PRESETS) as Mode[]).map((m) => (
-            <button key={m} className={mode === m ? "on" : ""} onClick={() => pick(m)}>{PRESETS[m].label}</button>
-          ))}
-        </div>
-        <button className="tm-close" aria-label="Cerrar temporizador" onClick={() => { reset(); setSessionAt(null); lock.current?.release().catch(() => {}); setOpen(false); }}>×</button>
+        <Tabs label="Modo del temporizador" options={(Object.keys(PRESETS) as Mode[]).map((m) => [m, PRESETS[m].label] as const)} value={mode} onChange={pick} />
+        <button className="iconbtn" aria-label="Cerrar temporizador" onClick={() => { reset(); setSessionAt(null); lock.current?.release().catch(() => {}); setOpen(false); }}><Icon name="x" /></button>
       </div>
 
       {sessionAt && (
@@ -213,13 +218,13 @@ export function Timer({ day }: { day: PlanDay | undefined }) {
 
       {!startAt && mode !== "crono" && (
         <div className="tm-mins">
-          <button onClick={() => setMins(Math.max(mode === "descanso" ? 0.5 : 1, mins - (mode === "descanso" ? 0.5 : 1)))}>−</button>
+          <button className="btn sec square" aria-label="Menos tiempo" onClick={() => setMins(Math.max(step, mins - step))}><Icon name="minus" /></button>
           <span>{mode === "descanso" ? fmt(mins * 60) : `${mins} min`}</span>
-          <button onClick={() => setMins(mins + (mode === "descanso" ? 0.5 : 1))}>+</button>
+          <button className="btn sec square" aria-label="Más tiempo" onClick={() => setMins(mins + step)}><Icon name="plus" /></button>
         </div>
       )}
 
-      <div className="tm-clock">{done ? "¡Hecho!" : mode === "crono" ? fmt(elapsed) : mode === "emom" && startAt ? fmt(inMin === 60 ? 0 : inMin) : fmt(left)}</div>
+      <div className="tm-clock" role="timer">{done ? "¡Hecho!" : mode === "crono" ? fmt(elapsed) : mode === "emom" && startAt ? fmt(inMin === 60 ? 0 : inMin) : fmt(left)}</div>
       <div className="tm-sub">
         {mode === "emom" && startAt && !done && <>Minuto {minute} de {mins}{emomNow ? ` · ${emomNow}` : ""} · quedan {fmt(left)}</>}
         {mode === "emom" && !startAt && "Pitido al empezar cada minuto y cuenta atrás 3-2-1"}
@@ -230,18 +235,18 @@ export function Timer({ day }: { day: PlanDay | undefined }) {
 
       <div className="tm-btns">
         {!done && (running
-          ? <button className="btn gymbtn" onClick={pause}>Pausa</button>
-          : <button className="btn gymbtn" onClick={start}>{pausedAt ? "Seguir" : "Empezar"}</button>)}
-        {mode === "crono" && startAt && <button className="btn gymbtn" onClick={() => setLaps([...laps, elapsed])}>Vuelta</button>}
-        {mode === "amrap" && startAt && <button className="btn gymbtn" onClick={() => setRounds(rounds + 1)}>+1 ronda</button>}
-        {startAt && <button className="btn ghost gymghost" onClick={reset}>Reiniciar</button>}
+          ? <button className={`btn ${counting ? "sec" : ""}`} onClick={pause}>Pausa</button>
+          : <button className={`btn ${pausedAt ? "" : "sec"}`} onClick={start}>{pausedAt ? "Seguir" : "Empezar"}</button>)}
+        {mode === "crono" && startAt && <button className={`btn ${running ? "" : "sec"}`} onClick={() => setLaps([...laps, elapsed])}>Vuelta</button>}
+        {mode === "amrap" && startAt && <button className={`btn ${running ? "" : "sec"}`} onClick={() => setRounds(rounds + 1)}>+1 ronda</button>}
+        {startAt && <button className="btn sec" onClick={reset}>Reiniciar</button>}
       </div>
       {laps.length > 0 && (
         <ol className="tm-laps">
           {laps.map((l, i) => <li key={i}><span>Vuelta {i + 1}</span><b>{fmt(l - (laps[i - 1] ?? 0))}</b><span className="muted">{fmt(l)}</span></li>)}
         </ol>
       )}
-      <p className="muted small tm-hint">Pon tu música y deja esta pantalla abierta: los pitidos suenan por encima.</p>
+      <p className="hint tm-hint">Pon tu música y deja esta pantalla abierta: los pitidos suenan por encima.</p>
     </div>
   );
 }

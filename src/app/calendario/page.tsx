@@ -1,6 +1,8 @@
 "use client";
 import { ensureCurrentPlans } from "@/app/gym/sync";
 import { useCallback, useEffect, useState } from "react";
+import Check, { Mark } from "@/components/Check";
+import Icon from "@/components/Icon";
 import Top from "@/components/Top";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
@@ -16,7 +18,7 @@ const group = (a: Task["area"]) => (a === "calendario" ? "personal" : a);
 
 export default function Page() {
   const now = useNow();
-  if (!now) return <main><Top title="Calendario" scene="calendario" /></main>;
+  if (!now) return <main><Top title="Calendario" scene="calendario" /><p className="empty">Cargando…</p></main>;
   return <Calendario today={iso(now)} />;
 }
 
@@ -80,16 +82,17 @@ function Calendario({ today }: { today: string }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="18:30 Reunión… o una tarea"
+          aria-label="Nuevo evento o tarea"
           enterKeyHint="done"
         />
-        <button className="btn cal" aria-label="Añadir">+</button>
+        <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
       </form>
-      <p className="muted hint">Empieza con una hora para crear un evento. Sin hora, se guarda como tarea del día.</p>
+      <p className="hint">Empieza con una hora para crear un evento. Sin hora, se guarda como tarea del día.</p>
 
-      <div className="section">Agenda</div>
+      <h2 className="section">Agenda</h2>
       <div className="list">
         {error ? (
-          <div className="empty">{error}</div>
+          <p className="empty error-msg" role="alert">{error}</p>
         ) : events.length === 0 ? (
           <Empty kind="clock" area="calendario">Sin eventos {isToday ? "hoy" : "este día"}.</Empty>
         ) : (
@@ -97,19 +100,18 @@ function Calendario({ today }: { today: string }) {
             const past = isToday && ev.end != null && ev.end < nowHHMM;
             const live = isToday && ev.start != null && ev.start <= nowHHMM && (ev.end ?? ev.start) >= nowHHMM;
             return (
-              <div key={ev.id} className={`event ${past ? "past" : ""} ${live ? "live" : ""}`}>
-                <button className="row ev-head" onClick={() => setOpen(open === ev.id ? null : ev.id)}>
-                  <div className="time">
+              <div key={ev.id} className={`event ${past ? "past" : ""}`}>
+                <button className="row" aria-expanded={open === ev.id} onClick={() => setOpen(open === ev.id ? null : ev.id)}>
+                  <span className="time">
                     {ev.start ?? "Todo"}
                     <span>{ev.end ?? "el día"}</span>
-                  </div>
-                  <div className={`bar ${ev.area ?? "calendario"}`} />
+                  </span>
                   <Thumb kind={artFor(ev.title, ev.area)} area={ev.area} />
-                  <div className="grow">
-                    <div className="title">{ev.title}</div>
-                    {live && <div className="sub now">Ahora</div>}
-                  </div>
-                  <span className="muted">{open === ev.id ? "▾" : "▸"}</span>
+                  <span className="grow">
+                    <span className="title">{ev.title}</span>
+                    {live && <span className="sub now">Ahora</span>}
+                  </span>
+                  <Icon name="down" className="chevron" />
                 </button>
                 {open === ev.id && <Subtasks event={ev} onDelete={() => removeEvent(ev)} />}
               </div>
@@ -118,22 +120,20 @@ function Calendario({ today }: { today: string }) {
         )}
       </div>
 
-      <div className="section">Tareas {isToday ? "de hoy" : "del día"}</div>
+      <h2 className="section">Tareas {isToday ? "de hoy" : "del día"}</h2>
       {areas.length === 0 ? (
         <div className="list"><Empty kind="star" area="calendario">Nada pendiente.</Empty></div>
       ) : (
         areas.map((a) => (
           <div key={a} className="group">
-            <div className="glabel"><i className={`dot ${a}`} />{AREA_LABEL[a]}</div>
+            <h3 className="glabel">{AREA_LABEL[a]}</h3>
             <div className="list">
               {pending.filter((t) => group(t.area) === a).map((t) => (
                 <div key={t.id} className={`row ${t.done ? "done" : ""}`}>
-                  <button className={`check ${t.done ? "on" : ""} ${a}`} onClick={() => toggle(t)} aria-label="Tachar">
-                    {t.done ? "✓" : ""}
-                  </button>
+                  <Check on={t.done} label={`${t.done ? "Desmarcar" : "Tachar"}: ${t.title}`} onClick={() => toggle(t)} />
                   <Thumb kind={artFor(t.title, t.area)} area={a} />
                   <div className="grow title">{t.title}</div>
-                  <button className="del" onClick={() => remove(t)} aria-label="Borrar">×</button>
+                  <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
                 </div>
               ))}
             </div>
@@ -156,8 +156,9 @@ function DayStrip({ today, value, onChange }: { today: string; value: string; on
       {days.map((d) => {
         const k = iso(d);
         return (
-          <button key={k} className={`day ${k === value ? "on" : ""} ${k === today ? "today" : ""}`} onClick={() => onChange(k)}>
-            <span>{d.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")}</span>
+          <button key={k} className="day" aria-pressed={k === value} aria-current={k === today ? "date" : undefined}
+            aria-label={d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })} onClick={() => onChange(k)}>
+            <span>{k === today ? "Hoy" : d.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")}</span>
             <b>{d.getDate()}</b>
           </button>
         );
@@ -193,15 +194,16 @@ function Subtasks({ event, onDelete }: { event: CalEvent; onDelete: () => void }
     <div className="subs">
       {items.length > 0 && <div className="muted small">{done}/{items.length} hechas</div>}
       {items.map((t) => (
-        <button key={t.id} className={`sub-row ${t.done ? "done" : ""}`} onClick={() => toggle(t)}>
-          <span className={`check sm ${t.done ? "on" : ""}`}>{t.done ? "✓" : ""}</span>
+        <button key={t.id} className={`sub-row ${t.done ? "done" : ""}`} aria-pressed={t.done} onClick={() => toggle(t)}>
+          <Mark on={t.done} />
           <span className="title">{t.title}</span>
         </button>
       ))}
-      <form className="add sm" onSubmit={add}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Añadir subtarea" enterKeyHint="done" />
+      <form className="add tight" onSubmit={add}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Añadir subtarea" aria-label="Nueva subtarea" enterKeyHint="done" />
+        <button className="btn sec square" aria-label="Añadir subtarea"><Icon name="plus" /></button>
       </form>
-      <button className="del small" onClick={onDelete}>Eliminar evento</button>
+      <button className="link error-msg" onClick={onDelete}>Eliminar evento</button>
     </div>
   );
 }

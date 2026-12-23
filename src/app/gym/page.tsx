@@ -1,7 +1,10 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Icon from "@/components/Icon";
+import Tabs from "@/components/Tabs";
 import Top from "@/components/Top";
+import WeekNav from "@/components/WeekNav";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
@@ -21,6 +24,7 @@ export default function Page() {
   return (
     <main>
       <Top title="Gym" scene="gym" />
+      {!now && <p className="empty">Cargando…</p>}
       {now && (
         <Suspense>
           <Gym today={now.toLocaleDateString("sv-SE")} />
@@ -52,13 +56,7 @@ function Gym({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>((useSearchParams().get("tab") as Tab) || "hoy");
   return (
     <>
-      <div className="tabs">
-        {(["hoy", "semana", "progreso"] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? "on gymtab" : ""} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Apartados de Gym" options={[["hoy", "Hoy"], ["semana", "Semana"], ["progreso", "Progreso"]]} value={tab} onChange={setTab} />
       {tab === "hoy" && <Hoy today={today} />}
       {tab === "semana" && <Semana today={today} />}
       {tab === "progreso" && <Progreso today={today} />}
@@ -90,6 +88,8 @@ function Hoy({ today }: { today: string }) {
   };
   const [done, setDone] = useState<Workout[]>([]);
   const [logging, setLogging] = useState(false);
+  // Con el temporizador en marcha, su acción es la principal de la pantalla.
+  const [timing, setTiming] = useState(false);
 
   const load = useCallback(async () => setDone(await (await getStore()).workouts(today, today)), [today]);
   useEffect(() => {
@@ -97,17 +97,17 @@ function Hoy({ today }: { today: string }) {
     load();
   }, [load]);
 
-  if (plan === undefined) return <div className="empty">Cargando…</div>;
+  if (plan === undefined) return <p className="empty">Cargando…</p>;
 
   return (
     <>
       {day && (
-        <div className={`plancard ${day.type}`}>
-          <div className="pc-top">
-            <span className="pill">{TYPE_LABEL[day.type]}</span>
+        <section className="panel" aria-labelledby="plan-hoy">
+          <div className="panel-top">
+            <b>{TYPE_LABEL[day.type]}</b>
             {day.time && <span>{day.time} · {day.minutes} min</span>}
           </div>
-          <h2>{day.title}</h2>
+          <h2 id="plan-hoy">{day.title}</h2>
           {day.exercises.length > 0 ? (
             <ol>
               {day.exercises.map((e) => (
@@ -118,30 +118,30 @@ function Hoy({ today }: { today: string }) {
               ))}
             </ol>
           ) : (
-            <div className="pc-rest">
+            <div className="rest">
               <Thumb kind={dayArt(day)} area="gym" size="lg" />
               <p>{day.note}</p>
             </div>
           )}
-          {day.exercises.length > 0 && day.note && <p className="pc-note">{day.note}</p>}
-        </div>
+          {day.exercises.length > 0 && day.note && <p className="after">{day.note}</p>}
+        </section>
       )}
       {day && day.type === "fuerza" && !/crossfit/i.test(day.title) && (
-        <button className="link swap" onClick={() => swapTo(bodyweightFor(day.title))}>
-          ⇄ Sin pesas hoy: cambiar por CrossFit con peso corporal
+        <button className="btn sec block" onClick={() => swapTo(bodyweightFor(day.title))}>
+          Sin pesas hoy: cambiar por CrossFit con peso corporal
         </button>
       )}
 
       {day && day.type !== "descanso" && (
-        <>
-          <Timer day={day} />
+        <div className="gym-tools">
+          <Timer day={day} onActive={setTiming} />
           <Music day={day} />
-        </>
+        </div>
       )}
 
       {done.length > 0 && (
         <>
-          <div className="section">Hecho hoy</div>
+          <h2 className="section">Hecho hoy</h2>
           <div className="list">{done.map((w) => <WorkoutRow key={w.id} w={w} onDelete={load} />)}</div>
         </>
       )}
@@ -152,11 +152,12 @@ function Hoy({ today }: { today: string }) {
           initial={day?.type === "fuerza" ? fromPlan(day) : []}
           initialType={day && day.type !== "descanso" ? day.type : "fuerza"}
           title={day?.type !== "descanso" ? day?.title ?? null : null}
+          secondary={timing}
           onDone={() => { setLogging(false); load(); }}
         />
       ) : (
-        <button className="btn gymbtn big" onClick={() => setLogging(true)}>
-          {done.length ? "+ Registrar otro entreno" : day?.type === "descanso" ? "Registrar entreno extra" : "Registrar entreno de hoy"}
+        <button className={`btn block ${timing ? "sec" : ""}`} style={{ marginTop: 18 }} onClick={() => setLogging(true)}>
+          {done.length ? "Registrar otro entreno" : day?.type === "descanso" ? "Registrar entreno extra" : "Registrar entreno de hoy"}
         </button>
       )}
     </>
@@ -165,8 +166,8 @@ function Hoy({ today }: { today: string }) {
 
 const GRADES = ["4", "5a", "5b", "5c", "6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+"];
 
-function Logger({ date, initial, initialType, title, onDone }: {
-  date: string; initial: ExerciseLog[]; initialType: WorkoutType; title: string | null; onDone: () => void;
+function Logger({ date, initial, initialType, title, secondary, onDone }: {
+  date: string; initial: ExerciseLog[]; initialType: WorkoutType; title: string | null; secondary: boolean; onDone: () => void;
 }) {
   const [type, setType] = useState<WorkoutType>(initialType);
   const [exercises, setExercises] = useState<ExerciseLog[]>(initial);
@@ -185,7 +186,9 @@ function Logger({ date, initial, initialType, title, onDone }: {
     setExercises((xs) => xs.map((e, i) => (i !== ei ? e : { ...e, sets: [...e.sets, { ...(e.sets.at(-1) ?? { reps: 8, kg: null }) }] })));
   const removeEx = (ei: number) => setExercises((xs) => xs.filter((_, i) => i !== ei));
 
-  const pace = Number(km) > 0 && Number(min) > 0 ? Number(min) / Number(km.replace(",", ".")) : null;
+  // En el teclado español los decimales van con coma.
+  const dist = Number(km.replace(",", "."));
+  const pace = dist > 0 && Number(min) > 0 ? Number(min) / dist : null;
 
   const save = async () => {
     const s = await getStore();
@@ -193,7 +196,7 @@ function Logger({ date, initial, initialType, title, onDone }: {
       date, type,
       title: type === "fuerza" ? title : TYPE_LABEL[type],
       exercises: type === "fuerza" ? exercises.filter((e) => e.sets.some((x) => x.reps > 0)) : [],
-      run: type === "carrera" && Number(km) > 0 ? { km: Number(km.replace(",", ".")), min: Number(min) || 0 } : null,
+      run: type === "carrera" && dist > 0 ? { km: dist, min: Number(min) || 0 } : null,
       climbs: type === "rocodromo" ? climbs : [],
       feeling, notes: notes.trim() || null,
     });
@@ -205,9 +208,9 @@ function Logger({ date, initial, initialType, title, onDone }: {
 
   return (
     <div className="logger">
-      <div className="chips">
+      <div className="chips" role="group" aria-label="Tipo de entreno">
         {(["fuerza", "carrera", "rocodromo"] as WorkoutType[]).map((t) => (
-          <button key={t} className={`chip ${type === t ? "on" : ""}`} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>
+          <button key={t} className="chip" aria-pressed={type === t} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>
         ))}
       </div>
 
@@ -215,62 +218,69 @@ function Logger({ date, initial, initialType, title, onDone }: {
         <>
           {exercises.map((e, ei) => (
             <div key={ei} className="ex">
-              <div className="ex-head"><Thumb kind={artFor(e.name, "gym")} area="gym" /><b className="grow">{e.name}</b><button className="del" onClick={() => removeEx(ei)} aria-label="Quitar">×</button></div>
+              <div className="ex-head"><Thumb kind={artFor(e.name, "gym")} area="gym" /><b>{e.name}</b><button className="iconbtn" onClick={() => removeEx(ei)} aria-label={`Quitar: ${e.name}`}><Icon name="x" /></button></div>
               <div className="sets">
-                <span className="muted small">Serie</span><span className="muted small">Reps</span><span className="muted small">Kg</span>
+                <span className="setn">Serie</span><span>Reps</span><span>Kg</span>
                 {e.sets.map((s, si) => (
                   <div key={si} style={{ display: "contents" }}>
                     <span className="setn">{si + 1}</span>
-                    <input inputMode="numeric" value={s.reps || ""} placeholder="máx" onChange={(ev) => setSet(ei, si, "reps", ev.target.value)} />
-                    <input inputMode="decimal" value={s.kg ?? ""} placeholder="—" onChange={(ev) => setSet(ei, si, "kg", ev.target.value)} />
+                    <input inputMode="numeric" aria-label={`${e.name}, serie ${si + 1}, repeticiones`} value={s.reps || ""} placeholder="máx" onChange={(ev) => setSet(ei, si, "reps", ev.target.value)} />
+                    <input inputMode="decimal" aria-label={`${e.name}, serie ${si + 1}, kilos`} value={s.kg ?? ""} placeholder="—" onChange={(ev) => setSet(ei, si, "kg", ev.target.value)} />
                   </div>
                 ))}
               </div>
-              <button className="link" onClick={() => addSet(ei)}>+ serie</button>
+              <button className="link" onClick={() => addSet(ei)}><Icon name="plus" />Añadir serie</button>
             </div>
           ))}
           <form className="add" onSubmit={(ev) => { ev.preventDefault(); if (newEx.trim()) { setExercises((x) => [...x, { name: newEx.trim(), sets: [{ reps: 10, kg: null }] }]); setNewEx(""); } }}>
-            <input value={newEx} onChange={(e) => setNewEx(e.target.value)} placeholder="Añadir ejercicio" enterKeyHint="done" />
-            <button className="btn gymbtn">+</button>
+            <input value={newEx} onChange={(e) => setNewEx(e.target.value)} placeholder="Añadir ejercicio" aria-label="Nuevo ejercicio" enterKeyHint="done" />
+            <button className="btn sec square" aria-label="Añadir ejercicio"><Icon name="plus" /></button>
           </form>
         </>
       )}
 
       {type === "carrera" && (
-        <div className="two">
-          <label className="field"><span>Distancia (km)</span><input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
-          <label className="field"><span>Tiempo (min)</span><input inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /></label>
-          {pace && <p className="muted" style={{ gridColumn: "1/-1", margin: "-4px 4px 8px" }}>Ritmo: {fmtPace(pace)} /km</p>}
-        </div>
+        <>
+          <div className="two">
+            <label className="field"><span>Distancia (km)</span><input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
+            <label className="field"><span>Tiempo (min)</span><input inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /></label>
+          </div>
+          {pace && <p className="hint">Ritmo: {fmtPace(pace)} /km</p>}
+        </>
       )}
 
       {type === "rocodromo" && (
         <>
-          <p className="muted small" style={{ margin: "0 4px 8px" }}>Toca el grado de cada vía. Toca una vía para marcarla como encadenada.</p>
-          <div className="chips wrap">
+          <p className="hint">Toca el grado de cada vía. Toca una vía para marcarla como encadenada.</p>
+          <div className="chips" role="group" aria-label="Añadir vía por grado">
             {GRADES.map((g) => <button key={g} className="chip" onClick={() => setClimbs((c) => [...c, { grade: g, sent: true }])}>{g}</button>)}
           </div>
-          <div className="chips wrap">
-            {climbs.map((c, i) => (
-              <button key={i} className={`chip climb ${c.sent ? "on" : ""}`} onClick={() => setClimbs((cs) => cs.map((x, j) => (j === i ? { ...x, sent: !x.sent } : x)))}>
-                {c.grade} {c.sent ? "✓" : "·"}
-              </button>
-            ))}
-          </div>
+          {climbs.length > 0 && (
+            <>
+              <h2 className="section">Tus vías</h2>
+              <div className="chips">
+                {climbs.map((c, i) => (
+                  <button key={i} className="chip" aria-pressed={c.sent} aria-label={`${c.grade}, encadenada`} onClick={() => setClimbs((cs) => cs.map((x, j) => (j === i ? { ...x, sent: !x.sent } : x)))}>
+                    {c.grade} {c.sent && <Icon name="check" />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
-      <div className="section" style={{ marginTop: 14 }}>¿Qué tal?</div>
-      <div className="chips">
+      <h2 className="section">¿Qué tal?</h2>
+      <div className="chips" role="group" aria-label="¿Qué tal?, de 1 a 5">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} className={`chip feel ${feeling === n ? "on" : ""}`} onClick={() => setFeeling(n)}>{n}</button>
+          <button key={n} className="chip" aria-pressed={feeling === n} onClick={() => setFeeling(n)}>{n}</button>
         ))}
-        <span className="muted small" style={{ alignSelf: "center" }}>1 fatal · 5 genial</span>
+        <span className="hint">1 fatal · 5 genial</span>
       </div>
-      <label className="field"><textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notas (molestias, energía, qué subir la próxima vez…)" /></label>
+      <label className="field"><span>Notas</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Molestias, energía, qué subir la próxima vez…" /></label>
       <div className="two">
-        <button className="btn ghost gymghost" onClick={onDone}>Cancelar</button>
-        <button className="btn gymbtn" onClick={save}>Guardar entreno</button>
+        <button className="btn sec" onClick={onDone}>Cancelar</button>
+        <button className={`btn ${secondary ? "sec" : ""}`} onClick={save}>Guardar entreno</button>
       </div>
     </div>
   );
@@ -279,7 +289,7 @@ function Logger({ date, initial, initialType, title, onDone }: {
 const fmtPace = (p: number) => `${Math.floor(p)}:${String(Math.round((p % 1) * 60)).padStart(2, "0")}`;
 
 function summary(w: Workout) {
-  if (w.type === "carrera" && w.run) return `${w.run.km} km · ${w.run.min} min${w.run.min ? ` · ${fmtPace(w.run.min / w.run.km)}/km` : ""}`;
+  if (w.type === "carrera" && w.run) return `${String(w.run.km).replace(".", ",")} km · ${w.run.min} min${w.run.min ? ` · ${fmtPace(w.run.min / w.run.km)}/km` : ""}`;
   if (w.type === "rocodromo") return `${w.climbs.length} vías · ${w.climbs.filter((c) => c.sent).length} encadenadas`;
   const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
   return `${w.exercises.length} ejercicios · ${sets} series`;
@@ -294,7 +304,7 @@ function WorkoutRow({ w, onDelete }: { w: Workout; onDelete?: () => void }) {
         <div className="sub">{summary(w)}{w.feeling ? ` · ${w.feeling}/5` : ""}</div>
       </div>
       {onDelete && (
-        <button className="del" aria-label="Borrar" onClick={async () => { await (await getStore()).deleteWorkout(w.id); onDelete(); }}>×</button>
+        <button className="iconbtn" aria-label={`Borrar: ${w.title ?? TYPE_LABEL[w.type]}`} onClick={async () => { await (await getStore()).deleteWorkout(w.id); onDelete(); }}><Icon name="x" /></button>
       )}
     </div>
   );
@@ -342,20 +352,20 @@ function Semana({ today }: { today: string }) {
 
   return (
     <>
-      <div className="weeknav">
-        <button onClick={() => setWs(addDays(ws, -7))} aria-label="Semana anterior">‹</button>
-        <b>{fmt(ws, { day: "numeric", month: "short" })} – {fmt(addDays(ws, 6), { day: "numeric", month: "short" })}</b>
-        <button onClick={() => setWs(addDays(ws, 7))} aria-label="Semana siguiente">›</button>
-      </div>
+      <WeekNav
+        label={`${fmt(ws, { day: "numeric", month: "short" })} – ${fmt(addDays(ws, 6), { day: "numeric", month: "short" })}`}
+        onPrev={() => setWs(addDays(ws, -7))}
+        onNext={() => setWs(addDays(ws, 7))}
+      />
 
-      {plan && <div className="ai gymai"><b>{plan.source === "claude" ? "Tu entrenador:" : "Plan base:"}</b> {plan.summary}</div>}
-      {msg && <div className="ai gymai">{msg}</div>}
+      {plan && <p className="note"><b>{plan.source === "claude" ? "Tu entrenador:" : "Plan base:"}</b> {plan.summary}</p>}
+      {msg && <p className="note" role="status">{msg}</p>}
 
-      <button className="btn ghost gymghost" style={{ width: "100%", marginBottom: 14 }} onClick={askClaude} disabled={busy}>
-        {busy ? "Claude está preparando tu semana…" : plan ? "✦ Rehacer el plan con Claude" : "✦ Preparar esta semana con Claude"}
+      <button className={`btn block ${plan ? "sec" : ""}`} style={{ marginBottom: 12 }} onClick={askClaude} disabled={busy}>
+        {busy ? "Claude está preparando tu semana…" : plan ? "Rehacer el plan con Claude" : "Preparar esta semana con Claude"}
       </button>
 
-      {plan === null && !isFuture && <div className="list"><div className="empty">No hubo plan esta semana.</div></div>}
+      {plan === null && !isFuture && <div className="list"><p className="empty">No hubo plan esta semana.</p></div>}
       {plan === null && isFuture && (
         <div className="list"><div className="empty">
           Aún no hay plan. Cada domingo Claude te preparará uno.<br />
@@ -365,45 +375,55 @@ function Semana({ today }: { today: string }) {
 
       {plan && (
         <div className="list">
-          {plan.days.map((d) => (
-            <div key={d.date} className={`event ${d.date < today ? "past" : ""} ${d.date === today ? "live" : ""}`}>
-              <button className="row ev-head" onClick={() => setOpen(open === d.date ? null : d.date)}>
-                <div className="time">
+          {plan.days.map((d) => {
+            const rest = d.type === "descanso";
+            const head = (
+              <>
+                <span className="time">
                   {fmt(d.date, { weekday: "short" }).replace(".", "")}
                   <span>{fmt(d.date, { day: "numeric" })}</span>
-                </div>
-                <div className={`bar ${d.type === "descanso" ? "rest" : "gym"}`} />
+                </span>
                 <Thumb kind={dayArt(d)} area="gym" />
-                <div className="grow">
-                  <div className="title">{d.title}</div>
-                  <div className="sub">{d.type === "descanso" ? d.note : `${TYPE_LABEL[d.type]}${d.time ? ` · ${d.time}` : ""} · ${d.minutes} min`}</div>
-                </div>
-                {d.type !== "descanso" && <span className="muted">{open === d.date ? "▾" : "▸"}</span>}
-              </button>
-              {open === d.date && d.type !== "descanso" && (
-                <div className="subs">
-                  {d.exercises.map((e) => (
-                    <div key={e.name} className="plan-ex">
-                      <Thumb kind={artFor(e.name, "gym")} area="gym" size="sm" />
-                      <div>
-                        <b>{e.name}</b> · {e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}
-                        {e.tip && <div className="muted small">{e.tip}</div>}
+                <span className="grow">
+                  <span className="title">{d.title}</span>
+                  {d.date === today && <span className="sub"><b>Hoy</b></span>}
+                  <span className="sub">{rest ? d.note : `${TYPE_LABEL[d.type]}${d.time ? ` · ${d.time}` : ""} · ${d.minutes} min`}</span>
+                </span>
+                {!rest && <Icon name="down" className="chevron" />}
+              </>
+            );
+            return (
+              <div key={d.date} className={`event ${d.date < today ? "past" : ""}`}>
+                {rest ? (
+                  <div className="row">{head}</div>
+                ) : (
+                  <button className="row" aria-expanded={open === d.date} onClick={() => setOpen(open === d.date ? null : d.date)}>{head}</button>
+                )}
+                {open === d.date && !rest && (
+                  <div className="subs">
+                    {d.exercises.map((e) => (
+                      <div key={e.name} className="plan-ex">
+                        <Thumb kind={artFor(e.name, "gym")} area="gym" size="sm" />
+                        <div>
+                          <b>{e.name}</b> · {e.sets}×{e.reps}{e.kg ? ` · ${e.kg} kg` : ""}
+                          {e.tip && <div className="muted small">{e.tip}</div>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  {d.note && <div className="muted small">{d.note}</div>}
-                  {d.date >= today && (
-                    <label className="timeedit">Hora en el calendario
-                      <input type="time" defaultValue={d.time ?? ""} onBlur={(e) => e.target.value !== (d.time ?? "") && setTime(d.date, e.target.value)} />
-                    </label>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+                    ))}
+                    {d.note && <div className="muted small">{d.note}</div>}
+                    {d.date >= today && (
+                      <label className="timeedit">Hora en el calendario
+                        <input type="time" defaultValue={d.time ?? ""} onBlur={(e) => e.target.value !== (d.time ?? "") && setTime(d.date, e.target.value)} />
+                      </label>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
-      {plan && <p className="muted small" style={{ margin: "10px 4px" }}>Los días de entreno se añaden solos a tu calendario.</p>}
+      {plan && <p className="hint" style={{ marginTop: 12 }}>Los días de entreno se añaden solos a tu calendario.</p>}
     </>
   );
 }
@@ -448,20 +468,21 @@ function Progreso({ today }: { today: string }) {
     };
   }, [ws, today]);
 
-  if (!stats) return <div className="empty">Cargando…</div>;
-  const maxBar = Math.max(4, ...stats.counts.map((c) => c.count));
+  if (!stats) return <p className="empty">Cargando…</p>;
+  const maxBar = Math.max(5, ...stats.counts.map((c) => c.count));
+  const dec = (n: number) => n.toFixed(1).replace(".", ",");
 
   return (
     <>
-      <div className="kpis">
+      <div className="stats">
         <div><b>{stats.counts.at(-1)!.count}/4</b><span>esta semana</span></div>
         <div><b>{stats.streak}</b><span>semanas cumpliendo</span></div>
         <div><b>{stats.monthSessions}</b><span>días en 30 días</span></div>
       </div>
 
-      <div className="section">Constancia · días por semana</div>
+      <h2 className="section">Constancia · días por semana</h2>
       <div className="card">
-        <div className="bars">
+        <div className="bars" role="img" aria-label={`Días entrenados en las últimas ${stats.counts.length} semanas: ${stats.counts.map((c) => c.count).join(", ")}`}>
           {stats.counts.map((c) => (
             <div key={c.week} className="bcol">
               <div className="btrack">
@@ -472,25 +493,27 @@ function Progreso({ today }: { today: string }) {
             </div>
           ))}
         </div>
-        <p className="muted small" style={{ margin: "8px 0 0" }}>La línea marca tu objetivo de 4 días.</p>
+        <p className="hint" style={{ margin: "12px 0 0" }}>La línea marca tu objetivo de 4 días.</p>
       </div>
 
-      <div className="section">Fuerza · mejor serie</div>
+      <h2 className="section">Fuerza · mejor serie</h2>
       <div className="list">
         {stats.lifts.length === 0 ? <Empty kind="dumbbell" area="gym">Registra tu primer entreno de fuerza.</Empty> : stats.lifts.map(([name, l]) => (
           <div key={name} className="row">
             <Thumb kind={artFor(name, "gym")} area="gym" />
-            <div className="grow"><div className="title">{name}</div><div className="sub">{l.n} sesiones</div></div>
-            <b>{l.best ? `${l.best} kg × ${l.bestReps}` : `${l.bestReps} reps`}</b>
-            {l.best > l.first && <span className="rank up">+{l.best - l.first} kg</span>}
+            <div className="grow"><div className="title">{name}</div><div className="sub">{l.n} {l.n === 1 ? "sesión" : "sesiones"}</div></div>
+            <div className="value">
+              {l.best ? `${l.best} kg × ${l.bestReps}` : `${l.bestReps} reps`}
+              {l.best > l.first && <span className="sub">+{l.best - l.first} kg</span>}
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="section">Carrera y rocódromo</div>
-      <div className="kpis">
-        <div><b>{stats.km30.toFixed(1).replace(".", ",")}</b><span>km en 30 días</span></div>
-        <div><b>{stats.longest ? stats.longest.toFixed(1).replace(".", ",") : "—"}</b><span>km tirada más larga</span></div>
+      <h2 className="section">Carrera y rocódromo</h2>
+      <div className="stats plain">
+        <div><b>{dec(stats.km30)}</b><span>km en 30 días</span></div>
+        <div><b>{stats.longest ? dec(stats.longest) : "—"}</b><span>km tirada más larga</span></div>
         <div><b>{stats.bestPace ? fmtPace(stats.bestPace) : "—"}</b><span>mejor ritmo /km</span></div>
         <div><b>{stats.routes}</b><span>vías escaladas</span></div>
         <div><b>{stats.maxGrade ?? "—"}</b><span>grado máximo encadenado</span></div>

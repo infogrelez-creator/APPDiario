@@ -1,7 +1,11 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Check from "@/components/Check";
+import Icon from "@/components/Icon";
+import Tabs from "@/components/Tabs";
 import Top from "@/components/Top";
+import WeekNav from "@/components/WeekNav";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
@@ -17,6 +21,7 @@ export default function Page() {
   return (
     <main>
       <Top title="Personal" scene="personal" />
+      {!now && <p className="empty">Cargando…</p>}
       {now && (
         <Suspense>
           <Personal today={now.toLocaleDateString("sv-SE")} />
@@ -30,13 +35,7 @@ function Personal({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>((useSearchParams().get("tab") as Tab) || "tareas");
   return (
     <>
-      <div className="tabs">
-        {(["tareas", "objetivos"] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? "on pstab" : ""} onClick={() => setTab(t)}>
-            {t === "tareas" ? "Tareas" : "Objetivos"}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Apartados de Personal" options={[["tareas", "Tareas"], ["objetivos", "Objetivos"]]} value={tab} onChange={setTab} />
       {tab === "tareas" ? <Tareas today={today} /> : <Objetivos today={today} />}
     </>
   );
@@ -107,25 +106,25 @@ function Tareas({ today }: { today: string }) {
   return (
     <>
       <form className="add" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Comprar regalo… o 18:00 Dentista" enterKeyHint="done" />
-        <button className="btn psbtn" aria-label="Añadir">+</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Comprar regalo… o 18:00 Dentista" aria-label="Nueva tarea o evento" enterKeyHint="done" />
+        <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
       </form>
-      <div className="chips wrap" style={{ marginTop: -4 }}>
+      <div className="chips" role="group" aria-label="Para qué día">
         {chips.map((d) => (
-          <button key={d} type="button" className={`chip ps ${when === d ? "on" : ""}`} onClick={() => setWhen(d)}>
+          <button key={d} type="button" className="chip" aria-pressed={when === d} onClick={() => setWhen(d)}>
             {dayLabel(d, today).replace(/^\w/, (c) => c.toUpperCase()).split(",")[0]}
           </button>
         ))}
-        <label className={`chip ps datechip ${!chips.includes(when) ? "on" : ""}`}>
+        <label className={`chip datechip ${!chips.includes(when) ? "on" : ""}`}>
           {!chips.includes(when) ? new Date(`${when}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "Otro día"}
-          <input type="date" value={when} min={today} onChange={(e) => e.target.value && setWhen(e.target.value)} />
+          <input type="date" aria-label="Otro día" value={when} min={today} onChange={(e) => e.target.value && setWhen(e.target.value)} />
         </label>
       </div>
-      <p className="muted hint">Con hora se crea un evento en tu calendario. Sin hora, una tarea de ese día.</p>
+      <p className="hint">Con hora se crea un evento en tu calendario. Sin hora, una tarea de ese día.</p>
 
       {overdue.length > 0 && (
         <>
-          <div className="section">Atrasadas</div>
+          <h2 className="section">Atrasadas</h2>
           <div className="list">
             {overdue.map((t) => <TaskRow key={t.id} t={t} sub={dayLabel(t.due_date!, today)} onToggle={() => toggle(t)} onDelete={() => remove({ kind: "task", t })} />)}
           </div>
@@ -133,12 +132,12 @@ function Tareas({ today }: { today: string }) {
       )}
 
       {days.length === 0 && overdue.length === 0 && (
-        <div className="list" style={{ marginTop: 16 }}><Empty kind="mountain" area="personal">Nada pendiente en las próximas dos semanas.</Empty></div>
+        <div className="list"><Empty kind="mountain" area="personal">Nada pendiente en las próximas dos semanas.</Empty></div>
       )}
 
       {days.map(({ date, items }) => (
         <div key={date}>
-          <div className="section">{dayLabel(date, today)}</div>
+          <h2 className="section">{dayLabel(date, today).replace(/^\w/, (c) => c.toUpperCase())}</h2>
           <div className="list">
             {items
               .sort((a, b) => (a.kind === "event" ? a.e.start ?? "" : "99") .localeCompare(b.kind === "event" ? b.e.start ?? "" : "99"))
@@ -147,11 +146,10 @@ function Tareas({ today }: { today: string }) {
                   <TaskRow key={it.t.id} t={it.t} onToggle={() => toggle(it.t)} onDelete={() => remove(it)} />
                 ) : (
                   <div key={it.e.id} className="row">
-                    <div className="time small-time">{it.e.start}</div>
-                    <div className="bar personal" />
+                    <div className="time">{it.e.start}</div>
                     <Thumb kind={artFor(it.e.title, "personal")} area="personal" />
                     <div className="grow title">{it.e.title}</div>
-                    <button className="del" onClick={() => remove(it)} aria-label="Borrar">×</button>
+                    <button className="iconbtn" onClick={() => remove(it)} aria-label={`Borrar: ${it.e.title}`}><Icon name="x" /></button>
                   </div>
                 ),
               )}
@@ -165,13 +163,13 @@ function Tareas({ today }: { today: string }) {
 function TaskRow({ t, sub, onToggle, onDelete }: { t: Task; sub?: string; onToggle: () => void; onDelete: () => void }) {
   return (
     <div className={`row ${t.done ? "done" : ""}`}>
-      <button className={`check ${t.done ? "on personal" : ""}`} onClick={onToggle} aria-label="Tachar">{t.done ? "✓" : ""}</button>
+      <Check on={t.done} label={`${t.done ? "Desmarcar" : "Tachar"}: ${t.title}`} onClick={onToggle} />
       <Thumb kind={artFor(t.title, "personal")} area="personal" />
       <div className="grow">
         <div className="title">{t.title}</div>
         {sub && <div className="sub">{sub}</div>}
       </div>
-      <button className="del" onClick={onDelete} aria-label="Borrar">×</button>
+      <button className="iconbtn" onClick={onDelete} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
     </div>
   );
 }
@@ -221,42 +219,42 @@ function Objetivos({ today }: { today: string }) {
 
   return (
     <>
-      <div className="weeknav">
-        <button onClick={() => setWs(addDays(ws, -7))} aria-label="Semana anterior">‹</button>
-        <b>{ws === weekStart(today) ? "Esta semana" : `${fmt(ws)} – ${fmt(addDays(ws, 6))}`}</b>
-        <button onClick={() => setWs(addDays(ws, 7))} aria-label="Semana siguiente">›</button>
-      </div>
+      <WeekNav
+        label={ws === weekStart(today) ? "Esta semana" : `${fmt(ws)} – ${fmt(addDays(ws, 6))}`}
+        onPrev={() => setWs(addDays(ws, -7))}
+        onNext={() => setWs(addDays(ws, 7))}
+      />
 
       {goals && goals.length > 0 && (
-        <div className="pshead">
+        <div className="stats two-up">
           <div><b>{doneCount}/{goals.length}</b><span>objetivos cumplidos</span></div>
           {!isPast && ws <= today && <div><b>{daysLeft}</b><span>{daysLeft === 1 ? "día queda" : "días quedan"}</span></div>}
         </div>
       )}
 
       {!isPast && (
-        <form className="goalform" onSubmit={add}>
-          <div className="add" style={{ margin: 0 }}>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nuevo objetivo (p. ej. Leer 30 min)" enterKeyHint="done" />
-            <button className="btn psbtn" aria-label="Añadir objetivo">+</button>
+        <form onSubmit={add}>
+          <div className="add">
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nuevo objetivo (p. ej. Leer 30 min)" aria-label="Nuevo objetivo" enterKeyHint="done" />
+            <button className="btn square" aria-label="Añadir objetivo"><Icon name="plus" /></button>
           </div>
-          <div className="chips">
-            <span className="muted small" style={{ alignSelf: "center" }}>Veces en la semana:</span>
+          <div className="chips" role="group" aria-label="Veces en la semana">
+            <span className="hint full">Veces en la semana:</span>
             {[1, 2, 3, 5, 7].map((n) => (
-              <button key={n} type="button" className={`chip ps small-chip ${target === n ? "on" : ""}`} onClick={() => setTarget(n)}>{n}</button>
+              <button key={n} type="button" className="chip" aria-pressed={target === n} onClick={() => setTarget(n)}>{n}</button>
             ))}
           </div>
         </form>
       )}
 
       {prevOpen.length > 0 && !isPast && (
-        <button className="btn ghost psghost" style={{ width: "100%", marginBottom: 12 }} onClick={carryOver}>
+        <button className="btn sec block" style={{ marginBottom: 12 }} onClick={carryOver}>
           Traer {prevOpen.length} objetivo{prevOpen.length > 1 ? "s" : ""} sin cumplir de la semana pasada
         </button>
       )}
 
       <div className="list">
-        {goals === null ? <div className="empty">Cargando…</div> : goals.length === 0 ? (
+        {goals === null ? <p className="empty">Cargando…</p> : goals.length === 0 ? (
           <Empty kind="star" area="personal">{isPast ? "No hubo objetivos esa semana." : "Ponte 3-5 objetivos para esta semana."}</Empty>
         ) : goals.map((g) => {
           const ok = g.progress >= g.target;
@@ -264,16 +262,17 @@ function Objetivos({ today }: { today: string }) {
             <div key={g.id} className={`goal ${ok ? "ok" : ""}`}>
               <div className="row">
                 {g.target === 1 ? (
-                  <button className={`check ${ok ? "on personal" : ""}`} onClick={() => bump(g, ok ? -1 : 1)} aria-label="Cumplido">{ok ? "✓" : ""}</button>
+                  <Check on={ok} label={`Cumplido: ${g.title}`} onClick={() => bump(g, ok ? -1 : 1)} />
                 ) : (
-                  <button className="gcount" onClick={() => bump(g, 1)} disabled={ok} aria-label="Sumar una vez">+1</button>
+                  <button className="gcount" onClick={() => bump(g, 1)} disabled={ok} aria-label={`Sumar una vez: ${g.title}`}>+1</button>
                 )}
                 <Thumb kind={artFor(g.title, "personal")} area="personal" />
                 <div className="grow">
                   <div className="title">{g.title}</div>
-                  {g.target > 1 && <div className="sub">{g.progress}/{g.target} veces{g.progress > 0 && <button className="undo" onClick={() => bump(g, -1)}>deshacer</button>}</div>}
+                  {g.target > 1 && <div className="sub">{g.progress}/{g.target} veces</div>}
+                  {g.target > 1 && g.progress > 0 && <button className="link" onClick={() => bump(g, -1)}>Deshacer</button>}
                 </div>
-                <button className="del" onClick={async () => { await (await getStore()).deleteGoal(g.id); load(); }} aria-label="Borrar">×</button>
+                <button className="iconbtn" onClick={async () => { await (await getStore()).deleteGoal(g.id); load(); }} aria-label={`Borrar: ${g.title}`}><Icon name="x" /></button>
               </div>
               {g.target > 1 && <div className="gbar"><div style={{ width: `${(g.progress / g.target) * 100}%` }} /></div>}
             </div>

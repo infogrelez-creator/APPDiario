@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Check from "@/components/Check";
+import Icon from "@/components/Icon";
+import Tabs from "@/components/Tabs";
 import Top from "@/components/Top";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
@@ -13,7 +16,7 @@ type Tab = "tareas" | "ideas" | "clientes";
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<main><Top title="Grelez" scene="grelez" /><p className="empty">Cargando…</p></main>}>
       <Grelez />
     </Suspense>
   );
@@ -25,13 +28,7 @@ function Grelez() {
   return (
     <main>
       <Top title="Grelez" scene="grelez" />
-      <div className="tabs">
-        {(["tareas", "ideas", "clientes"] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Apartados de Grelez" options={[["tareas", "Tareas"], ["ideas", "Ideas"], ["clientes", "Clientes"]]} value={tab} onChange={setTab} />
       {tab === "tareas" && <Tareas />}
       {tab === "ideas" && <Ideas />}
       {tab === "clientes" && <Clientes />}
@@ -44,6 +41,7 @@ function Tareas() {
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const mine = tasks.filter((t) => t.area === "grelez" && !t.parent_id);
   const pending = mine.filter((t) => !t.done);
   const done = mine.filter((t) => t.done);
@@ -66,9 +64,11 @@ function Tareas() {
     try {
       const r = await api<{ summary: string }>("/api/prioritize", { date: today() });
       setPlan(r.summary);
+      setFailed(false);
       reload();
     } catch (e) {
       setPlan((e as Error).message);
+      setFailed(true);
     }
     setBusy(false);
   };
@@ -76,32 +76,33 @@ function Tareas() {
   return (
     <>
       <form className="add" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nueva tarea para hoy" enterKeyHint="done" />
-        <button className="btn" aria-label="Añadir">+</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nueva tarea para hoy" aria-label="Nueva tarea para hoy" enterKeyHint="done" />
+        <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
       </form>
 
-      {plan && <div className="ai"><b>Claude:</b> {plan}</div>}
-      <button className="btn ghost" style={{ width: "100%", marginBottom: 14 }} onClick={prioritize} disabled={busy || !pending.length}>
-        {busy ? "Claude está pensando…" : "✦ Priorizar mi día con Claude"}
+      {plan && <p className="note" role="status">{!failed && <b>Claude: </b>}{plan}</p>}
+      <button className="btn sec block" onClick={prioritize} disabled={busy || !pending.length}>
+        {busy ? "Claude está pensando…" : "Priorizar mi día con Claude"}
       </button>
 
+      <h2 className="section">Por hacer</h2>
       <div className="list">
         {loading ? (
-          <div className="empty">Cargando…</div>
+          <p className="empty">Cargando…</p>
         ) : pending.length === 0 ? (
           <Empty kind="coffee" area="grelez">Nada pendiente. Buen trabajo.</Empty>
         ) : (
           pending.map((t) => (
             <div key={t.id} className="row">
-              <button className="check" onClick={() => toggle(t)} aria-label="Tachar" />
+              <Check on={false} label={`Tachar: ${t.title}`} onClick={() => toggle(t)} />
               <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
               <div className="grow">
                 <div className="title">{t.title}</div>
                 {t.priority_reason && <div className="sub">{t.priority_reason}</div>}
+                {t.priority && <span className="tag">Prioridad {t.priority}</span>}
+                {t.due_date && t.due_date < today() && <span className="tag late">atrasada</span>}
               </div>
-              {t.priority && <span className="rank">#{t.priority}</span>}
-              {t.due_date && t.due_date < today() && <span className="rank" style={{ background: "#f6e3da", color: "#b4532a" }}>atrasada</span>}
-              <button className="del" onClick={() => remove(t)} aria-label="Borrar">×</button>
+              <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
             </div>
           ))
         )}
@@ -109,13 +110,14 @@ function Tareas() {
 
       {done.length > 0 && (
         <>
-          <div className="section">Hechas hoy · {done.length}</div>
+          <h2 className="section">Hechas hoy · {done.length}</h2>
           <div className="list">
             {done.map((t) => (
               <div key={t.id} className="row done">
-                <button className="check on" onClick={() => toggle(t)} aria-label="Desmarcar">✓</button>
+                <Check on label={`Desmarcar: ${t.title}`} onClick={() => toggle(t)} />
                 <Thumb kind={artFor(t.title, "grelez")} area="grelez" />
                 <div className="grow title">{t.title}</div>
+                <button className="iconbtn" onClick={() => remove(t)} aria-label={`Borrar: ${t.title}`}><Icon name="x" /></button>
               </div>
             ))}
           </div>
@@ -154,8 +156,8 @@ function Ideas() {
   return (
     <>
       <form className="add" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Apunta una idea…" enterKeyHint="done" />
-        <button className="btn" aria-label="Guardar">+</button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Apunta una idea…" aria-label="Nueva idea" enterKeyHint="done" />
+        <button className="btn square" aria-label="Guardar"><Icon name="plus" /></button>
       </form>
       <div className="list">
         {ideas.length === 0 ? (
@@ -165,11 +167,11 @@ function Ideas() {
             <div key={i.id} className="row">
               <Thumb kind={artFor(i.text, "grelez", "idea")} area="grelez" />
               <div className="grow">
-                <div>{i.text}</div>
+                <div className="title">{i.text}</div>
                 <div className="sub">{new Date(i.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
+                <button className="link" onClick={() => toTask(i)}>Pasar a tarea</button>
               </div>
-              <button className="rank" onClick={() => toTask(i)}>→ tarea</button>
-              <button className="del" onClick={() => remove(i.id)} aria-label="Borrar">×</button>
+              <button className="iconbtn" onClick={() => remove(i.id)} aria-label={`Borrar: ${i.text}`}><Icon name="x" /></button>
             </div>
           ))
         )}
@@ -197,21 +199,21 @@ function Clientes() {
   return (
     <>
       <div className="add">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente, empresa, nota…" type="search" />
-        <Link href="/grelez/cliente" className="btn" style={{ display: "grid", placeItems: "center" }}>+</Link>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente, empresa, nota…" aria-label="Buscar cliente" type="search" />
+        <Link href="/grelez/cliente" className="btn square" aria-label="Nuevo cliente"><Icon name="plus" /></Link>
       </div>
       <div className="list">
         {shown.length === 0 ? (
-          <Empty kind="person" area="grelez">{clients.length ? "Sin resultados." : "Añade tu primer cliente con +"}</Empty>
+          <Empty kind="person" area="grelez">{clients.length ? "Sin resultados." : "Añade tu primer cliente con el botón de añadir."}</Empty>
         ) : (
           shown.map((c) => (
             <Link key={c.id} href={`/grelez/cliente?id=${c.id}`} className="row">
               <Thumb kind={artFor(c.activity ?? "", "grelez", "person")} area="grelez" />
-              <div className="grow">
-                <div className="title">{c.name}</div>
-                <div className="sub">{[c.company, c.activity].filter(Boolean).join(" · ") || c.email}</div>
-              </div>
-              <span className="muted">›</span>
+              <span className="grow">
+                <span className="title">{c.name}</span>
+                <span className="sub">{[c.company, c.activity].filter(Boolean).join(" · ") || c.email}</span>
+              </span>
+              <Icon name="next" className="chevron" />
             </Link>
           ))
         )}

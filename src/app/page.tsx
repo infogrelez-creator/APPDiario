@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Landscape, { type Moment } from "@/components/art/Landscape";
 import Scene from "@/components/art/Scene";
-import Thumb from "@/components/art/Thumb";
+import Thumb, { Empty } from "@/components/art/Thumb";
+import { addDays } from "@/lib/gym";
 import { artFor } from "@/lib/illustrate";
 import { getStore } from "@/lib/store";
 import type { CalEvent, Task } from "@/lib/supabase";
@@ -43,6 +44,51 @@ function useEvents(day: string | undefined) {
   return events;
 }
 
+/**
+ * Atrasadas tachadas hoy. Al tacharlas dejan de salir entre las tareas del día, así que se
+ * apunta cuáles estaban pendientes para que sigan contando como hechas (y la niebla baje).
+ */
+function useLateDone(day: string | undefined, tasks: Task[]) {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!day) return;
+    let alive = true;
+    getStore().then(async (s) => {
+      const late = await s.tasksBetween(addDays(day, -60), addDays(day, -1)).catch(() => [] as Task[]);
+      const key = "diaadia:atrasadas";
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as { day: string; ids: string[] } | null;
+      const ids = new Set(saved?.day === day ? saved.ids : []);
+      late.filter((t) => !t.done && !t.parent_id).forEach((t) => ids.add(t.id));
+      localStorage.setItem(key, JSON.stringify({ day, ids: [...ids] }));
+      if (alive) setCount(late.filter((t) => t.done && ids.has(t.id)).length);
+    });
+    return () => { alive = false; };
+  }, [day, tasks]);
+  return count;
+}
+
+/** La niebla arranca donde estaba la última vez y se desplaza hasta donde toca. */
+function useFog(target: number | null) {
+  const [shown, setShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (target === null) return;
+    const saved = sessionStorage.getItem("diaadia:niebla");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    const settle = () => {
+      sessionStorage.setItem("diaadia:niebla", String(target));
+      setShown(target);
+    };
+    frame = requestAnimationFrame(() => {
+      if (still || saved === null || Number(saved) === target) return settle();
+      setShown((s) => s ?? Number(saved));
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(settle); });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
+
 type Item = { id: string; title: string; area: Task["area"] | null; time: string | null; href: string };
 
 // Las antiguas tareas sueltas del calendario cuentan como personales.
@@ -57,61 +103,92 @@ export default function Home() {
     if (day) ensureCurrentPlans(day);
   }, [day]);
   const events = useEvents(day);
-  const ready = now !== null && !loading && events !== null;
+  const lateDone = useLateDone(day, tasks);
+  const ready = now !== null && !loading && events !== null && lateDone !== null;
   const hhmm = now?.toTimeString().slice(0, 5) ?? "";
+
+  const top = tasks.filter((t) => !t.parent_id);
+  const total = top.length + (lateDone ?? 0);
+  const left = top.filter((t) => !t.done).length;
+  const fog = useFog(ready ? (total ? left / total : 0) : null);
+  const counter = !ready || !total ? "\u00a0"
+    : left === 0 ? "Todo hecho. Día despejado."
+    : `${total - left} de ${total} ${total === 1 ? "tarea hecha" : "tareas hechas"}`;
+
   // El entreno ya sale como tarea: su cita en el calendario no se repite.
   const gymTask = tasks.some((t) => t.area === "gym");
+  const upcoming = (events ?? []).filter((e) => (e.end ?? e.start ?? "99") >= hhmm);
+  const gymDone = gymTask && tasks.every((t) => t.area !== "gym" || t.done);
+  const next = upcoming.find((e) => e.start && !(e.area === "gym" && gymDone));
   const items: Item[] = [
-    ...(events ?? [])
-      .filter((e) => (e.end ?? e.start ?? "99") >= hhmm && !(e.area === "gym" && gymTask))
+    ...upcoming
+      .filter((e) => !(e.area === "gym" && gymTask))
       .map((e) => ({ id: e.id, title: e.title, area: e.area, time: e.start ?? "Todo el día", href: "/calendario" })),
-    ...tasks
-      .filter((t) => !t.done && !t.parent_id)
+    ...top
+      .filter((t) => !t.done)
       .map((t) => ({ id: t.id, title: t.title, area: home(t.area), time: null, href: `/${home(t.area)}` })),
   ];
   // Calendario cuenta todo lo de hoy.
   const pending = (area: string) => items.filter((x) => area === "calendario" || x.area === area).length;
-  const countLabel = (n: number) => (n ? `${n} pendiente${n > 1 ? "s" : ""} hoy` : "Al día");
+  const countLabel = (n: number) => (n ? `${n} pendiente${n > 1 ? "s" : ""}` : "Al día");
   const raw = now?.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
   const date = raw ? raw[0].toUpperCase() + raw.slice(1) : "\u00a0";
   const moment = now ? momentOf(now) : null;
 
   return (
     <main className="home">
-      <div className={`hello ${moment ?? "espera"}`}>
-        <Landscape moment={moment} />
-        <p>{date}</p>
-        <h1>{moment ? `${GREETING[moment]}, Pedro` : "Hola, Pedro"}</h1>
-      </div>
-      <div className="grid">
-        {AREAS.map((a) => (
-          <Link key={a.key} href={a.href} className={`tile a-${a.key} ${a.key}`}>
-            <Scene name={a.key} day={now?.getDate()} />
-            <span className="label">
-              {a.label}
-              <span className="count">
-                {ready ? countLabel(pending(a.key)) : "\u00a0"}
-              </span>
-            </span>
-          </Link>
-        ))}
-      </div>
-      {ready && items.length > 0 && (
-        <>
-          <h2 className="today-title">Lo que te queda hoy</h2>
-          <div className="todo">
-            {items.map((x) => (
-              <Link key={x.id} href={x.href} className="todo-card">
-                <Thumb kind={artFor(x.title, x.area)} area={x.area} size="lg" />
-                <span>
-                  {x.time && <b className="when">{x.time}</b>}
-                  <span className="title">{x.title}</span>
+      <header className={`hello ${moment ?? "espera"}`}>
+        <Landscape moment={moment} fog={fog} />
+        <div className="hello-text">
+          <p>{date}</p>
+          <h1>{moment ? `${GREETING[moment]}, Pedro` : "Hola, Pedro"}</h1>
+          <p className="counter" role="status">{counter}</p>
+        </div>
+      </header>
+      <div className="cols">
+        <div>
+          {ready && next && (
+            <Link href="/calendario" className="next">
+              <span className="next-label">{next.start! <= hhmm ? "Ahora" : "Lo próximo"}</span>
+              <b>{next.start}</b>
+              <span className="title">{next.title}</span>
+            </Link>
+          )}
+          <nav className="grid" aria-label="Secciones">
+            {AREAS.map((a) => (
+              <Link key={a.key} href={a.href} className={`tile a-${a.key} ${a.key}`}>
+                <Scene name={a.key} day={now?.getDate()} />
+                <span className="label">
+                  <span className="name">{a.label}</span>
+                  <span className="count">{ready ? countLabel(pending(a.key)) : "\u00a0"}</span>
                 </span>
               </Link>
             ))}
-          </div>
-        </>
-      )}
+          </nav>
+        </div>
+        <section aria-labelledby="hoy">
+          <h2 id="hoy" className="section">Lo que te queda hoy</h2>
+          {!ready ? (
+            <p className="empty">Cargando…</p>
+          ) : items.length === 0 ? (
+            <div className="list"><Empty kind="mountain" area="calendario">Hoy no te queda nada.</Empty></div>
+          ) : (
+            <ul className="todo">
+              {items.map((x) => (
+                <li key={x.id}>
+                  <Link href={x.href} className="todo-card">
+                    <Thumb kind={artFor(x.title, x.area)} area={x.area} size="lg" />
+                    <span>
+                      {x.time && <b className="when">{x.time}</b>}
+                      <span className="title">{x.title}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

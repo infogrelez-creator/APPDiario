@@ -31,15 +31,15 @@ function CloudAuth({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return null;
+  if (session === undefined) return <p className="empty">Cargando…</p>;
   if (!session) {
     return (
       <main className="login">
         <Scene name="calendario" day={new Date().getDate()} />
         <h1>Día a Día</h1>
-        <p className="muted">Grelez · Calendario · Gym · Francés</p>
+        <p className="muted">Grelez · Calendario · Personal · Gym · Francés</p>
         <button
-          className="btn"
+          className="btn block"
           onClick={() =>
             supabase.auth.signInWithOAuth({
               provider: "google",

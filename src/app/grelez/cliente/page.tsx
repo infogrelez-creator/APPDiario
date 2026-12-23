@@ -11,7 +11,7 @@ const EMPTY: ClientInput = { name: "", company: "", activity: "", phone: "", ema
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<main><p className="empty">Cargando…</p></main>}>
       <ClientCard />
     </Suspense>
   );
@@ -63,7 +63,7 @@ function ClientCard() {
 
   return (
     <main>
-      <Top title={isNew ? "Nuevo cliente" : form.name || "Cliente"} back="/grelez?tab=clientes">
+      <Top title={isNew ? "Nuevo cliente" : form.name || "Cliente"} back="/grelez?tab=clientes" scene="grelez" stack>
         <button className="btn" onClick={save} disabled={(saved && !isNew) || !form.name.trim()}>
           {saved && !isNew ? "Guardado" : "Guardar"}
         </button>
@@ -71,9 +71,9 @@ function ClientCard() {
 
       {!isNew && (form.phone || form.email) && (
         <div className="quick">
-          {form.phone && <a href={`tel:${form.phone}`}>Llamar</a>}
-          {form.phone && <a href={`https://wa.me/${form.phone.replace(/\D/g, "")}`}>WhatsApp</a>}
-          {form.email && <a href={`mailto:${form.email}`}>Email</a>}
+          {form.phone && <a className="btn sec" href={`tel:${form.phone}`}>Llamar</a>}
+          {form.phone && <a className="btn sec" href={`https://wa.me/${form.phone.replace(/\D/g, "")}`}>WhatsApp</a>}
+          {form.email && <a className="btn sec" href={`mailto:${form.email}`}>Email</a>}
         </div>
       )}
 
@@ -92,21 +92,21 @@ function ClientCard() {
 
       {!isNew && form.email && (
         <>
-          <div className="section">Correos con {form.name.split(" ")[0]}</div>
+          <h2 className="section">Correos con {form.name.split(" ")[0]}</h2>
           <div className="list">
             {!cloudEnabled ? (
-              <div className="empty">Aquí verás los correos de Gmail cuando conectemos Google.</div>
+              <p className="empty">Aquí verás los correos de Gmail cuando conectemos Google.</p>
             ) : mailError ? (
-              <div className="empty">{mailError}</div>
+              <p className="empty error-msg" role="alert">{mailError}</p>
             ) : mails === null ? (
-              <div className="empty">Cargando correos…</div>
+              <p className="empty">Cargando correos…</p>
             ) : mails.length === 0 ? (
-              <div className="empty">No hay correos con esta dirección.</div>
+              <p className="empty">No hay correos con esta dirección.</p>
             ) : (
               mails.map((m) => (
-                <a key={m.id} className="mail" style={{ display: "block" }} href={`https://mail.google.com/mail/u/0/#all/${m.id}`} target="_blank" rel="noreferrer">
-                  <div className="s">{m.subject || "(sin asunto)"}</div>
-                  <div className="sub muted">{new Date(m.date).toLocaleDateString("es-ES")} · {m.snippet.slice(0, 90)}</div>
+                <a key={m.id} className="mail" href={`https://mail.google.com/mail/u/0/#all/${m.id}`} target="_blank" rel="noreferrer">
+                  <b>{m.subject || "(sin asunto)"}</b>
+                  <span className="sub">{new Date(m.date).toLocaleDateString("es-ES")} · {m.snippet.slice(0, 90)}</span>
                 </a>
               ))
             )}
@@ -114,7 +114,7 @@ function ClientCard() {
         </>
       )}
 
-      <button className="del" style={{ marginTop: 24, fontSize: 15 }} onClick={remove}>
+      <button className="link danger" onClick={remove}>
         {isNew ? "Cancelar" : "Eliminar ficha"}
       </button>
     </main>
