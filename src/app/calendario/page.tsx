@@ -127,6 +127,7 @@ function Calendario({ today }: { today: string }) {
         ) : (
           list.map((t) => (
             <TaskRow key={t.id} task={t} area={group(t.area)} onToggle={() => toggle(t)} onDelete={() => remove(t)}
+              meta={!t.done && t.due_date && t.due_date < today ? <span className="sub"><span className="tag late">atrasada</span></span> : null}
               onPostpone={() => postpone(t)} {...sectionLink(t.area)} />
           ))
         )}

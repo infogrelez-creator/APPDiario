@@ -98,7 +98,7 @@ function Tareas({ today }: { today: string }) {
     load();
   };
   const postpone = async (t: Task) => {
-    await (await getStore()).updateTask(t.id, { due_date: addDays(today, 1) });
+    await (await getStore()).updateTask(t.id, { due_date: addDays(today, 1), priority: null, priority_reason: null });
     load();
   };
   const remove = async (it: Item) => {

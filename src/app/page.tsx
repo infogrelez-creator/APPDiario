@@ -121,8 +121,11 @@ export default function Home() {
   const lateDone = useLateDone(day, tasks);
   // Tareas tachadas o destachadas en esta visita: siguen en su sitio aunque, al estar atrasadas,
   // ya no vengan con las del día.
-  const [ticked, setTicked] = useState<Record<string, Task>>({});
-  const [all, setAll] = useState(false);
+  // Las dos cosas caducan al cambiar de día.
+  const [tick, setTick] = useState<{ day?: string; tasks: Record<string, Task> }>({ tasks: {} });
+  const ticked = tick.day === day ? tick.tasks : {};
+  const [allDay, setAllDay] = useState<string | null>(null);
+  const all = allDay !== null && allDay === day;
   const ready = now !== null && !loading && events !== null && lateDone !== null;
   const hhmm = now?.toTimeString().slice(0, 5) ?? "";
 
@@ -136,10 +139,10 @@ export default function Home() {
     : `${total - left} de ${total} ${total === 1 ? "tarea hecha" : "tareas hechas"}`;
 
   const toggleTask = (t: Task) => {
-    setTicked((x) => ({ ...x, [t.id]: { ...t, done: !t.done } }));
+    setTick({ day, tasks: { ...ticked, [t.id]: { ...t, done: !t.done } } });
     toggle(t);
   };
-  const forget = (id: string) => setTicked((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== id)));
+  const forget = (id: string) => setTick({ day, tasks: Object.fromEntries(Object.entries(ticked).filter(([k]) => k !== id)) });
 
   // El entreno ya sale como tarea: su cita en el calendario no se repite.
   const gymTask = top.some((t) => t.area === "gym");
@@ -148,14 +151,19 @@ export default function Home() {
   const next = listed.find((e) => e.start);
   const agenda = next ? [next, ...listed.filter((e) => e !== next)] : listed;
   // Las que ya estaban hechas al llegar no salen.
-  const list = top.filter((t) => !t.done || t.id in ticked);
+  // Las atrasadas van primero, tachadas o no, para que no cambien de sitio.
+  const isLate = (t: Task) => !!t.due_date && t.due_date < day!;
+  const list = top.filter((t) => !t.done || t.id in ticked).sort((a, b) => Number(isLate(b)) - Number(isLate(a)));
   const rows = agenda.length + list.length;
   const first = firstRows(agenda, list, ticked);
   const extra = (id: string) => (first.has(id) ? "" : "extra");
 
   const citas = upcoming.filter((e) => e.area !== "gym").length;
   const countLabel = (key: string) => {
-    if (key === "calendario") return citas ? `${citas} cita${citas > 1 ? "s" : ""}` : "Sin citas";
+    if (key === "calendario") {
+      if (citas) return `${citas} cita${citas > 1 ? "s" : ""}`;
+      return events?.some((e) => e.area !== "gym") ? "Sin más citas" : "Sin citas";
+    }
     const n = top.filter((t) => !t.done && home(t.area) === key).length;
     return n ? `${n} pendiente${n > 1 ? "s" : ""}` : "Al día";
   };
@@ -201,7 +209,7 @@ export default function Home() {
                   task={t}
                   area={home(t.area)}
                   className={extra(t.id)}
-                  meta={t.due_date && t.due_date < day! ? <span className="sub"><span className="tag late">atrasada</span></span> : null}
+                  meta={isLate(t) ? <span className="sub"><span className="tag late">atrasada</span></span> : null}
                   onToggle={() => toggleTask(t)}
                   onDelete={() => { forget(t.id); remove(t); }}
                   onPostpone={() => { forget(t.id); postpone(t); }}
@@ -209,7 +217,7 @@ export default function Home() {
                 />
               ))}
               {first.size < rows && (
-                <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>
+                <button type="button" className="more" aria-expanded={all} onClick={() => setAllDay(all ? null : day!)}>
                   {all ? "Ver menos" : `Ver las ${rows} de hoy`}
                 </button>
               )}

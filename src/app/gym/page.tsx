@@ -482,21 +482,25 @@ function Progreso({ today }: { today: string }) {
         <div><b>{stats.monthSessions}</b><span>días en 30 días</span></div>
       </div>
 
-      <h2 className="section">Constancia · días por semana</h2>
-      <div className="card">
-        <div className="bars" role="img" aria-label={`Días entrenados en las últimas ${stats.counts.length} semanas: ${stats.counts.map((c) => c.count).join(", ")}`}>
-          {stats.counts.map((c) => (
-            <div key={c.week} className="bcol">
-              <div className="btrack">
-                <div className={`bfill ${c.count >= 4 ? "ok" : ""}`} style={{ height: `${(c.count / maxBar) * 100}%` }} />
-              </div>
-              <span>{new Date(`${c.week}T12:00:00`).getDate()}</span>
+      {stats.counts.some((c) => c.count > 0) && (
+        <>
+          <h2 className="section">Constancia · días por semana</h2>
+          <div className="card">
+            <div className="bars" role="img" aria-label={`Días entrenados en las últimas ${stats.counts.length} semanas: ${stats.counts.map((c) => c.count).join(", ")}`}>
+              {stats.counts.map((c) => (
+                <div key={c.week} className="bcol">
+                  <div className="btrack">
+                    <div className={`bfill ${c.count >= 4 ? "ok" : ""}`} style={{ height: `${(c.count / maxBar) * 100}%` }} />
+                  </div>
+                  <span>{new Date(`${c.week}T12:00:00`).getDate()}</span>
+                </div>
+              ))}
+              <div className="goalline" style={{ "--f": 4 / maxBar } as React.CSSProperties} />
             </div>
-          ))}
-          <div className="goalline" style={{ "--f": 4 / maxBar } as React.CSSProperties} />
-        </div>
-        <p className="hint" style={{ margin: "12px 0 0" }}>La línea marca tu objetivo de 4 días.</p>
-      </div>
+            <p className="hint" style={{ margin: "12px 0 0" }}>La línea marca tu objetivo de 4 días.</p>
+          </div>
+        </>
+      )}
 
       <h2 className="section">Fuerza · mejor serie</h2>
       <div className="list">

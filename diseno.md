@@ -86,17 +86,17 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 ```
 **Portada, desde 900 px:** paisaje a todo el ancho (320 px), contenido de 1080 px en dos columnas iguales: a la izquierda la lista de hoy entera; a la derecha las cinco secciones.
 
-**Fila de tarea:** una sola pieza (`TaskRow`) en toda la app. Primera columna de 44 px (casilla u hora), dibujo, título, flecha. Todos los dibujos caen en la misma vertical. Sin aspa de borrar: al tocar el título se despliegan "Pasar a mañana" (Grelez y Personal, sin hacer), "Abrir Gym" o "Abrir Francés" y "Borrar". Borrar nunca está a un toque: las aspas de ideas, objetivos, entrenos y citas piden un segundo toque.
+**Fila de tarea:** una sola pieza (`TaskRow`) en toda la app. Primera columna de 44 px (casilla u hora), dibujo, título, flecha. Todos los dibujos caen en la misma vertical. Sin aspa de borrar: al tocar el título se despliegan "Pasar a mañana" (Grelez, Calendario y Personal; sin hacer y con fecha de hoy o anterior; al aplazar se borra la prioridad), "Abrir Gym" o "Abrir Francés" y "Borrar". Borrar nunca está a un toque: las aspas de ideas, objetivos, entrenos y citas piden un segundo toque (que no cuenta en los primeros 400 ms). En la portada, por debajo de 900 px, los títulos se cortan a dos líneas hasta desplegar la fila, y las atrasadas van primero entre las tareas.
 
 **Cuentas:** cada número cuenta una sola cosa. Calendario cuenta citas; las demás secciones, tareas sin hacer.
 
-**Gráficas de progreso:** sin carril de fondo (un carril lleno parece un 100 %). Las columnas nacen de una línea de base.
+**Gráficas de progreso:** sin carril de fondo (un carril lleno parece un 100 %). Las columnas nacen de una línea de base. Si todos los valores son 0, no se pintan ni el título ni la tarjeta.
 
 **Interiores:** cabecera con su cielo y dibujo, título en tinta; pestañas; una sola acción en `--accent`. En Gym hoy es "Registrar entreno de hoy"; en Francés "Empezar con…" / "Seguir con…", "Hecho" o "Corregir con Claude"; en Grelez, Calendario y Personal el botón de añadir. "Priorizar con Claude" y el temporizador son secundarios. Con el temporizador en marcha, su acción pasa a ser la principal.
 
 ## El gesto: la niebla
 
-Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 0.95, 0.75 y 0.55), detrás de los textos y delante de montañas y casas.
+Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 1, 0.75 y 0.55 (la de delante es opaca para que no se transparenten las casas)), detrás de los textos y delante de montañas y casas.
 
 - `niebla = tareas de hoy sin hacer / tareas de hoy` (solo tareas de primer nivel). Con 1 tapa casi todas las montañas y deja ver las cumbres; con 0 no hay niebla. Entre medias, baja en proporción.
 - Al tachar en la portada baja al momento; al volver de otra sección, se desplaza desde su altura anterior (guardada en `sessionStorage`) en 900 ms. Con `prefers-reduced-motion`, salta directa.
@@ -110,7 +110,7 @@ Cielo del paisaje: día `#BFD5DF` plano; tarde `#E3C9B8`; noche `#14222B` con te
 
 - Contador: "3 de 10 tareas hechas" (singular: "0 de 1 tarea hecha"). Terminado: "Tareas hechas. Día despejado."
 - Etiqueta de la primera cita: "Lo próximo". Si ya ha empezado: "Ahora".
-- Botones de portada: "3 pendientes", "1 pendiente", "Al día". Calendario: "3 citas", "1 cita", "Sin citas".
+- Botones de portada: "3 pendientes", "1 pendiente", "Al día". Calendario: "3 citas", "1 cita", "Sin citas"; "Sin más citas" si las hubo hoy y ya han pasado.
 - "Priorizar con Claude", "Rehacer el plan con Claude", "Preparar esta semana con Claude", "Corregir con Claude", "Temporizador EMOM / AMRAP", "Sin pesas hoy: cambiar por CrossFit con peso corporal", "Pasar a tarea".
 - Nada de lo demás cambia.
 

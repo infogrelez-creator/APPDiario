@@ -40,7 +40,7 @@ input, textarea { font: inherit; color: inherit; }
 .icon { flex: none; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; line-height: 20px; }
-.title { overflow-wrap: anywhere; }
+.title { overflow-wrap: anywhere; text-wrap: pretty; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Ilustraciones: cada sección se reconoce por su dibujo, su cielo (wash) y su suelo (ground) */
@@ -104,7 +104,12 @@ main.home { max-width: none; padding: 0 0 44px; }
 .tile .count { font-size: 14px; line-height: 20px; color: var(--muted); white-space: nowrap; }
 .cols .section { margin-top: 18px; }
 .more { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; border-top: 1px solid var(--line); font-weight: 600; font-size: 16px; }
-@media (max-width: 899px) { .today:not(.all) .extra { display: none; } }
+@media (max-width: 899px) {
+  .today:not(.all) .extra { display: none; }
+  /* Títulos a dos líneas con la fila cerrada; al desplegarla se leen enteros */
+  .today .lrow .title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .today .task-open[aria-expanded="true"] .title { display: block; }
+}
 @media (min-width: 900px) {
   .hello { min-height: 320px; }
   .hello-text { max-width: 1080px; padding-top: 44px; }
@@ -171,7 +176,7 @@ input:disabled, textarea:disabled { background: var(--line); color: var(--muted)
 
 /* ── Listas y filas ── */
 .section { margin: 28px 0 8px; font-size: 19px; line-height: 24px; font-weight: 600; }
-.section-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 18px 0 8px; }
+.section-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 28px 0 8px; }
 .section-row .section { margin: 0; }
 .list { overflow: hidden; border-radius: var(--r-lg); background: var(--card); list-style: none; }
 .list + .list, .note + .list { margin-top: 12px; }
@@ -188,10 +193,10 @@ input:disabled, textarea:disabled { background: var(--line); color: var(--muted)
 .row.lrow { gap: 8px; padding: 8px 12px 8px 8px; }
 .task { border-top: 1px solid var(--line); }
 .task:first-child { border-top: 0; }
-.task-open { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0 4px; border-radius: var(--r); text-align: left; }
+.task-open { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 48px; margin-left: -4px; padding: 0 4px; border-radius: var(--r); text-align: left; }
 .task-open .grow { flex: 1; min-width: 0; }
 /* Alineadas con el título: 8 de margen, casilla, dibujo y sus separaciones */
-.task-actions { display: flex; flex-wrap: wrap; column-gap: 18px; padding: 0 12px 8px 112px; }
+.task-actions { display: flex; flex-wrap: wrap; column-gap: 18px; padding: 0 12px 8px 108px; }
 .sub { display: block; font-size: 14px; line-height: 20px; color: var(--muted); overflow-wrap: anywhere; }
 .done .title { text-decoration: line-through; color: var(--muted); }
 .row > .iconbtn, .ex-head > .iconbtn { margin: -4px -8px -4px -8px; }
@@ -217,6 +222,8 @@ input:disabled, textarea:disabled { background: var(--line); color: var(--muted)
 .day[aria-pressed="true"] span { color: var(--white); }
 @media (min-width: 640px) {
   .strip { margin: 0 0 18px; padding: 4px 0; scroll-padding: 0; }
+  /* Caben 10 días justos en la columna de 600: sin hueco al final */
+  .day { flex: 1 0 calc((100% - 9 * 8px) / 10); }
   .day:focus-visible { outline-offset: -3px; }
   .day[aria-pressed="true"]:focus-visible { outline-color: var(--white); }
 }

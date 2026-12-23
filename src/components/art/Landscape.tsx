@@ -35,7 +35,7 @@ function caps(p: Point[], depth: number) {
 
 /** Banco de niebla: borde de ondas y cuerpo plano hasta abajo. */
 const bank = (top: number, start: number) => `M${start} ${top}q55-14 110 0${"t110 0".repeat(15)}V600H${start}Z`;
-const BANKS = [{ d: bank(176, -60), o: 0.55 }, { d: bank(204, -115), o: 0.75 }, { d: bank(236, -30), o: 0.95 }];
+const BANKS = [{ d: bank(176, -60), o: 0.55 }, { d: bank(204, -115), o: 0.75 }, { d: bank(236, -30), o: 1 }];
 
 /** Cuánto baja la niebla cuando no queda nada: el banco más alto sale del dibujo. */
 const DROP = 136;

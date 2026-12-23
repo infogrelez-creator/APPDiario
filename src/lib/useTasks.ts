@@ -50,7 +50,7 @@ export function useTasks(day?: string) {
 
   /** Deja la tarea para mañana (respecto a hoy, se mire el día que se mire). */
   const postpone = async (task: Task) => {
-    await (await getStore()).updateTask(task.id, { due_date: addDays(today(), 1) });
+    await (await getStore()).updateTask(task.id, { due_date: addDays(today(), 1), priority: null, priority_reason: null });
     load();
   };
 

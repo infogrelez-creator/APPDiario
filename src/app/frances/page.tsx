@@ -436,17 +436,21 @@ function Progreso({ today }: { today: string }) {
         <div><b>{stats.avg ? stats.avg.toFixed(1).replace(".", ",") : "—"}</b><span>nota media escrita /25</span></div>
       </div>
 
-      <h2 className="section">Últimos 14 días · minutos</h2>
-      <div className="card">
-        <div className="bars dense" role="img" aria-label={`Minutos de los últimos 14 días: ${stats.days.map((x) => x.min).join(", ")}`}>
-          {stats.days.map((x) => (
-            <div key={x.d} className="bcol">
-              <div className="btrack"><div className={`bfill ${x.min >= GOAL_MIN ? "ok" : ""}`} style={{ height: `${(x.min / GOAL_MIN) * 100}%` }} /></div>
-              <span>{new Date(`${x.d}T12:00:00`).getDate()}</span>
+      {stats.days.some((x) => x.min > 0) && (
+        <>
+          <h2 className="section">Últimos 14 días · minutos</h2>
+          <div className="card">
+            <div className="bars dense" role="img" aria-label={`Minutos de los últimos 14 días: ${stats.days.map((x) => x.min).join(", ")}`}>
+              {stats.days.map((x) => (
+                <div key={x.d} className="bcol">
+                  <div className="btrack"><div className={`bfill ${x.min >= GOAL_MIN ? "ok" : ""}`} style={{ height: `${(x.min / GOAL_MIN) * 100}%` }} /></div>
+                  <span>{new Date(`${x.d}T12:00:00`).getDate()}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        </>
+      )}
 
       <h2 className="section">Producciones escritas</h2>
       <div className="list">

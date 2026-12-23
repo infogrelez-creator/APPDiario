@@ -5,7 +5,7 @@ import Check from "@/components/Check";
 import Icon from "@/components/Icon";
 import Thumb from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
-import type { Task } from "@/lib/supabase";
+import { today, type Task } from "@/lib/supabase";
 
 const POSTPONABLE: Task["area"][] = ["grelez", "personal", "calendario"];
 
@@ -40,7 +40,7 @@ export default function TaskRow({ task, area, onToggle, onDelete, onPostpone, me
       </div>
       {open && (
         <div className="task-actions">
-          {onPostpone && !task.done && POSTPONABLE.includes(task.area) && (
+          {onPostpone && !task.done && task.due_date && task.due_date <= today() && POSTPONABLE.includes(task.area) && (
             <button type="button" className="link" onClick={onPostpone}>Pasar a mañana</button>
           )}
           {href && <Link href={href} className="link">{hrefLabel}</Link>}
