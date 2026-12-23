@@ -23,6 +23,8 @@ function ClientCard() {
   const router = useRouter();
   const [form, setForm] = useState<ClientInput>(EMPTY);
   const [saved, setSaved] = useState(true);
+  const [emailLeft, setEmailLeft] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [mails, setMails] = useState<Mail[] | null>(null);
   const [mailError, setMailError] = useState<string | null>(null);
 
@@ -44,19 +46,32 @@ function ClientCard() {
       .catch((e) => setMailError(e.message));
   }, [id, loadedEmail]);
 
+  // La confirmación de borrado caduca sola.
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setConfirming(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirming]);
+
+  const email = (form.email ?? "").trim();
+  const badEmail = email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // No se avisa mientras se teclea por primera vez: al salir del campo, o si ya venía mal guardado.
+  const emailError = badEmail && (emailLeft || saved);
+
   const set = (k: keyof ClientInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setSaved(false);
   };
 
   const save = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || badEmail) return;
     const c = await (await getStore()).saveClient(id, { ...form, name: form.name.trim() });
     setSaved(true);
     if (isNew) router.replace(`/grelez/cliente?id=${c.id}`);
   };
 
   const remove = async () => {
+    if (id && !confirming) return setConfirming(true);
     if (id) await (await getStore()).deleteClient(id);
     router.replace("/grelez?tab=clientes");
   };
@@ -64,7 +79,7 @@ function ClientCard() {
   return (
     <main>
       <Top title={isNew ? "Nuevo cliente" : form.name || "Cliente"} back="/grelez?tab=clientes" scene="grelez" stack>
-        <button className="btn" onClick={save} disabled={(saved && !isNew) || !form.name.trim()}>
+        <button className="btn" onClick={save} disabled={(saved && !isNew) || !form.name.trim() || badEmail}>
           {saved && !isNew ? "Guardado" : "Guardar"}
         </button>
       </Top>
@@ -82,7 +97,12 @@ function ClientCard() {
       <label className="field"><span>A qué se dedica</span><input value={form.activity ?? ""} onChange={set("activity")} /></label>
       <div className="two">
         <label className="field"><span>Teléfono</span><input value={form.phone ?? ""} onChange={set("phone")} type="tel" /></label>
-        <label className="field"><span>Email</span><input value={form.email ?? ""} onChange={set("email")} type="email" /></label>
+        <label className="field">
+          <span>Email</span>
+          <input value={form.email ?? ""} onChange={set("email")} onBlur={() => setEmailLeft(true)} type="email" aria-label="Email"
+            aria-invalid={emailError || undefined} aria-describedby={emailError ? "email-error" : undefined} />
+          {emailError && <span id="email-error" className="small error-msg" role="alert">Falta algo: nombre@dominio.com</span>}
+        </label>
       </div>
       <div className="two">
         <label className="field"><span>Dónde lo conocí</span><input value={form.met_where ?? ""} onChange={set("met_where")} /></label>
@@ -114,8 +134,8 @@ function ClientCard() {
         </>
       )}
 
-      <button className="link danger" onClick={remove}>
-        {isNew ? "Cancelar" : "Eliminar ficha"}
+      <button className={`link below ${isNew ? "" : "danger"}`} onClick={remove}>
+        {isNew ? "Cancelar" : confirming ? "Toca otra vez para eliminar" : "Eliminar ficha"}
       </button>
     </main>
   );

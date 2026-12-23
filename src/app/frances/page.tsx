@@ -332,12 +332,16 @@ function Vocabulario() {
         <p className="hint">Quedan {review.length}</p>
         <button className="flash" aria-expanded={show} onClick={() => setShow(true)}>
           <b lang="fr">{v.word}</b>
-          {show ? <><span>{v.translation}</span><i lang="fr">{v.example}</i></> : <span className="muted">Toca para ver la traducción</span>}
+          {show && <><span>{v.translation}</span><i lang="fr">{v.example}</i></>}
         </button>
-        <div className="two">
-          <button className="btn sec" onClick={() => mark(v, false)}>Aún no</button>
-          <button className="btn" onClick={() => mark(v, true)}>La sé</button>
-        </div>
+        {show ? (
+          <div className="two">
+            <button className="btn sec" onClick={() => mark(v, false)}>Aún no</button>
+            <button className="btn" onClick={() => mark(v, true)}>La sé</button>
+          </div>
+        ) : (
+          <button className="btn block" onClick={() => setShow(true)}>Ver traducción</button>
+        )}
         <button className="link center" onClick={() => setReview(null)}>Salir del repaso</button>
       </>
     );
@@ -398,7 +402,7 @@ function Progreso({ today }: { today: string }) {
       <div className="stats two-up">
         <div><b>{stats.racha}</b><span>{stats.racha === 1 ? "día de racha" : "días de racha"}</span></div>
         <div><b>{stats.hours.toFixed(1).replace(".", ",")}</b><span>horas en total</span></div>
-        <div><b>{stats.total ? Math.round((stats.right / stats.total) * 100) + "%" : "—"}</b><span>aciertos en gramática</span></div>
+        <div><b>{stats.total ? Math.round((stats.right / stats.total) * 100) + "\u00a0%" : "—"}</b><span>aciertos en gramática</span></div>
         <div><b>{stats.avg ? stats.avg.toFixed(1).replace(".", ",") : "—"}</b><span>nota media escrita /25</span></div>
       </div>
 

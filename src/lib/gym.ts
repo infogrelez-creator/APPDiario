@@ -147,7 +147,7 @@ export const CROSSFIT_BW: Pick<PlanDay, "type" | "title" | "minutes" | "exercise
   ],
   note:
     "Calentamiento 8': 2 rondas de 10 sentadillas, 8 escapulares colgado, 10 flexiones, 10 zancadas y 20 s de plancha. " +
-    "Fuerza al 80 % y la intensidad para el AMRAP (apunta las rondas). Al final: 2×30 s colgado y estiramientos.",
+    "Fuerza al 80\u00a0% y la intensidad para el AMRAP (apunta las rondas). Al final: 2×30 s colgado y estiramientos.",
 };
 
 /** Alternativa sin material para el día de pierna (~45 min). */

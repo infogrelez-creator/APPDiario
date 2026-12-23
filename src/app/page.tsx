@@ -112,7 +112,7 @@ export default function Home() {
   const left = top.filter((t) => !t.done).length;
   const fog = useFog(ready ? (total ? left / total : 0) : null);
   const counter = !ready || !total ? "\u00a0"
-    : left === 0 ? "Todo hecho. Día despejado."
+    : left === 0 ? "Tareas hechas. Día despejado."
     : `${total - left} de ${total} ${total === 1 ? "tarea hecha" : "tareas hechas"}`;
 
   // El entreno ya sale como tarea: su cita en el calendario no se repite.

@@ -13,7 +13,7 @@ En Grenoble la niebla tapa Belledonne por la mañana y se va levantando. Aquí p
 | `--bg` | `#DCE6EA` | Base. Fondo de todas las pantallas |
 | `--card` | `#F5F9FA` | Superficies de trabajo: listas, campos, fichas |
 | `--line` | `#C3D1D7` | Líneas entre filas, carriles de barras |
-| `--ctl` | `#768D98` | Borde de casillas sin marcar y de campos |
+| `--ctl` | `#6B828D` | Borde de casillas sin marcar y de campos |
 | `--muted` | `#4A5F69` | Texto secundario |
 | `--ink` | `#14222B` | Texto |
 | `--slate` | `#27444F` | "Hecho" y "elegido": casillas marcadas, pestaña, día y ficha activos, barras de progreso, panel de cabecera de Gym, Francés y Personal (texto blanco) |
@@ -100,7 +100,7 @@ Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degrada
 
 - `niebla = tareas de hoy sin hacer / tareas de hoy` (solo tareas de primer nivel). Con 1 tapa casi todas las montañas y deja ver las cumbres; con 0 no hay niebla. Entre medias, baja en proporción.
 - Al volver a la portada tras tachar, se desplaza desde su altura anterior (guardada en `sessionStorage`) en 900 ms. Con `prefers-reduced-motion`, salta directa.
-- Sin tareas hoy: paisaje despejado y sin contador. Todas hechas: "Todo hecho. Día despejado."
+- Sin tareas hoy: paisaje despejado y sin contador. Todas hechas: "Tareas hechas. Día despejado."
 - El teleférico y el sol quedan siempre por encima de la niebla: es lo que pasa de verdad al subir.
 - La información está también en el texto; el dibujo es `aria-hidden`.
 
@@ -108,7 +108,7 @@ Cielo del paisaje: día `#BFD5DF` plano; tarde `#E3C9B8`; noche `#14222B` con te
 
 ## Textos
 
-- Contador: "3 de 10 tareas hechas" (singular: "0 de 1 tarea hecha"). Terminado: "Todo hecho. Día despejado."
+- Contador: "3 de 10 tareas hechas" (singular: "0 de 1 tarea hecha"). Terminado: "Tareas hechas. Día despejado."
 - Franja: "Lo próximo". Si ya ha empezado: "Ahora".
 - Botones de portada: "3 pendientes", "1 pendiente", "Al día".
 - "Priorizar mi día con Claude", "Rehacer el plan con Claude", "Preparar esta semana con Claude", "Corregir con Claude", "Temporizador EMOM / AMRAP", "Sin pesas hoy: cambiar por CrossFit con peso corporal", "Pasar a tarea".

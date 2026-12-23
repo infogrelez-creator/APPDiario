@@ -126,6 +126,21 @@ function Hoy({ today }: { today: string }) {
           {day.exercises.length > 0 && day.note && <p className="after">{day.note}</p>}
         </section>
       )}
+      {logging ? (
+        <Logger
+          date={today}
+          initial={day?.type === "fuerza" ? fromPlan(day) : []}
+          initialType={day && day.type !== "descanso" ? day.type : "fuerza"}
+          title={day?.type !== "descanso" ? day?.title ?? null : null}
+          secondary={timing}
+          onDone={() => { setLogging(false); load(); }}
+        />
+      ) : (
+        <button className={`btn block ${timing ? "sec" : ""}`} style={{ margin: "12px 0" }} onClick={() => setLogging(true)}>
+          {done.length ? "Registrar otro entreno" : day?.type === "descanso" ? "Registrar entreno extra" : "Registrar entreno de hoy"}
+        </button>
+      )}
+
       {day && day.type === "fuerza" && !/crossfit/i.test(day.title) && (
         <button className="btn sec block" onClick={() => swapTo(bodyweightFor(day.title))}>
           Sin pesas hoy: cambiar por CrossFit con peso corporal
@@ -144,21 +159,6 @@ function Hoy({ today }: { today: string }) {
           <h2 className="section">Hecho hoy</h2>
           <div className="list">{done.map((w) => <WorkoutRow key={w.id} w={w} onDelete={load} />)}</div>
         </>
-      )}
-
-      {logging ? (
-        <Logger
-          date={today}
-          initial={day?.type === "fuerza" ? fromPlan(day) : []}
-          initialType={day && day.type !== "descanso" ? day.type : "fuerza"}
-          title={day?.type !== "descanso" ? day?.title ?? null : null}
-          secondary={timing}
-          onDone={() => { setLogging(false); load(); }}
-        />
-      ) : (
-        <button className={`btn block ${timing ? "sec" : ""}`} style={{ marginTop: 18 }} onClick={() => setLogging(true)}>
-          {done.length ? "Registrar otro entreno" : day?.type === "descanso" ? "Registrar entreno extra" : "Registrar entreno de hoy"}
-        </button>
       )}
     </>
   );
@@ -290,9 +290,10 @@ const fmtPace = (p: number) => `${Math.floor(p)}:${String(Math.round((p % 1) * 6
 
 function summary(w: Workout) {
   if (w.type === "carrera" && w.run) return `${String(w.run.km).replace(".", ",")} km · ${w.run.min} min${w.run.min ? ` · ${fmtPace(w.run.min / w.run.km)}/km` : ""}`;
-  if (w.type === "rocodromo") return `${w.climbs.length} vías · ${w.climbs.filter((c) => c.sent).length} encadenadas`;
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (w.type === "rocodromo") return `${count(w.climbs.length, "vía", "vías")} · ${count(w.climbs.filter((c) => c.sent).length, "encadenada", "encadenadas")}`;
   const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
-  return `${w.exercises.length} ejercicios · ${sets} series`;
+  return `${count(w.exercises.length, "ejercicio", "ejercicios")} · ${count(sets, "serie", "series")}`;
 }
 
 function WorkoutRow({ w, onDelete }: { w: Workout; onDelete?: () => void }) {
@@ -354,8 +355,8 @@ function Semana({ today }: { today: string }) {
     <>
       <WeekNav
         label={`${fmt(ws, { day: "numeric", month: "short" })} – ${fmt(addDays(ws, 6), { day: "numeric", month: "short" })}`}
-        onPrev={() => setWs(addDays(ws, -7))}
-        onNext={() => setWs(addDays(ws, 7))}
+        onPrev={() => { setWs(addDays(ws, -7)); setMsg(null); }}
+        onNext={() => { setWs(addDays(ws, 7)); setMsg(null); }}
       />
 
       {plan && <p className="note"><b>{plan.source === "claude" ? "Tu entrenador:" : "Plan base:"}</b> {plan.summary}</p>}

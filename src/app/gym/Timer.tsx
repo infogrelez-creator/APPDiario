@@ -130,6 +130,7 @@ export function Timer({ day, onActive }: { day: PlanDay | undefined; onActive: (
   const [rounds, setRounds] = useState(0);
   const ctx = useRef<AudioContext | null>(null);
   const lastBeep = useRef(-1);
+  const run = useRef(0); // cambia al reiniciar: anula un arranque que aún espera al audio
   const lock = useRef<{ release: () => Promise<void> } | null>(null);
 
   const total = mode === "crono" ? Infinity : mins * 60;
@@ -178,7 +179,9 @@ export function Timer({ day, onActive }: { day: PlanDay | undefined; onActive: (
   const start = async () => {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     ctx.current ??= new AC();
+    const id = ++run.current;
     await ctx.current.resume();
+    if (id !== run.current) return;
     const t = Date.now();
     if (pausedAt && startAt) { setStartAt(startAt + (t - pausedAt)); setPausedAt(null); }
     else { setStartAt(t); setRounds(0); setLaps([]); lastBeep.current = -1; beep(990, 0.6); }
@@ -190,7 +193,7 @@ export function Timer({ day, onActive }: { day: PlanDay | undefined; onActive: (
     } catch { /* la pantalla puede apagarse */ }
   };
   const pause = () => setPausedAt(Date.now());
-  const reset = () => { setStartAt(null); setPausedAt(null); setRounds(0); setLaps([]); };
+  const reset = () => { run.current++; setStartAt(null); setPausedAt(null); setRounds(0); setLaps([]); };
   const pick = (m: Mode) => { reset(); setMode(m); setMins(PRESETS[m].min); };
 
   if (!open) {
