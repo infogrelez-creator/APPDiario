@@ -206,6 +206,20 @@ create index if not exists movements_user_date on public.movements (user_id, dat
 alter table public.movements enable row level security;
 create policy "own movements" on public.movements for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- GRELEZ: skills para Claude, desde la idea hasta las instrucciones
+create table if not exists public.skills (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  use_when text not null default '',
+  instructions text not null default '',
+  idea text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.skills enable row level security;
+create policy "own skills" on public.skills for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 -- GRELEZ: registro de fallos y su porqué
 create table if not exists public.faults (
   id uuid primary key default gen_random_uuid(),

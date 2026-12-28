@@ -46,6 +46,7 @@ const ART: Record<ArtKind, ReactNode> = {
   shirt: <><path d="M23 10L7 19l6 12 6-3v28h26V28l6 3 6-12-16-9q-2 7-9 7t-9-7z" fill={GRN} /><path d="M23 10q2 7 9 7t9-7l-3-1.5q-1 5-6 5t-6-5z" fill="#2c7a60" /><path d="M36 28h6v7l-3 2-3-2z" fill={W} /></>,
   idea: <><path d="M32 7a18 18 0 0 0-10 33q2 2 2 6h16q0-4 2-6A18 18 0 0 0 32 7z" fill={YEL} /><path d="M27 45V32l5 3 5-3v13" fill="none" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /><rect x={24} y={46} width={16} height={5} rx={2} fill={INK} /><rect x={27} y={52} width={10} height={5} rx={2.5} fill={INK} /></>,
   person: <><circle cx={32} cy={24} r={11} fill={SKIN} /><path d="M20.5 24a11.5 11.5 0 0 1 23 0q-3-6-10-6-6 4-13 6z" fill="#4a2f22" /><path d="M11 58q0-20 21-20t21 20z" fill={INK} /><path d="M26 38.5l6 8 6-8z" fill={W} /><path d="M32 44l3 4-3 10-3-10z" fill={RED} /></>,
+  skill: <><rect x={10} y={8} width={36} height={48} rx={4} fill={W} /><path d="M10 12q0-4 4-4h28q4 0 4 4v7H10z" fill={GRN} /><path d="M17 29h16M17 37h11M17 45h8" stroke={GREY} strokeWidth={3} strokeLinecap="round" /><path d="M28 56L46 33" stroke={INK} strokeWidth={5} strokeLinecap="round" /><path d="M43 37l3-4" stroke={W} strokeWidth={5} strokeLinecap="round" /><path d="M50 15l2.6 7.4L60 25l-7.4 2.6L50 35l-2.6-7.4L40 25l7.4-2.6z" fill={YEL} /></>,
   fault: <><path d="M29 9q3-5 6 0l23 41q3 6-4 6H10q-7 0-4-6z" fill={YEL} /><path d="M32 23v14" stroke={INK} strokeWidth={6} strokeLinecap="round" /><circle cx={32} cy={47} r={3.6} fill={INK} /></>,
 
   /* ── Personal ── */

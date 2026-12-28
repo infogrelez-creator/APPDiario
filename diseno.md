@@ -100,6 +100,8 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Agenda (Calendario):** se pasa con el dedo como una agenda de papel, para que casi nada dependa de bajar por la pantalla. Tira de 21 días y "Otro día"; campo de apuntar (al escribir, elige entre el día y "Sin fecha"); una página por día con citas, tareas y su nota (cinco filas y "Ver las N de este día"); "Sin fecha", de tres en tres; "Notas", en tarjetas de 216 × 180. Las atrasadas solo salen en la página de hoy. Una tarea pasa de tener día a no tenerlo con "Quitar fecha", y al revés con "Pasar a hoy" y "Poner día".
 
+**Skills (Grelez):** arriba, una tarjeta para contar la idea, dictando o escribiendo; "Crear skill" la guarda y abre su ficha. En la ficha manda un solo paso, "Redactarla con Claude" y, cuando ya hay instrucciones, "Usarla en Claude". Se guarda sola, sin botón. Mientras escucha, "Parar" va en `--slate`. Dibujo: `skill`.
+
 **Carruseles:** pieza única (`Carousel`). Asoma el siguiente elemento, y el título lleva flechas en tinta, que solo aparecen si hay más de lo que se ve. Las páginas de día ocupan todo el ancho y el alto se ajusta a la que se ve.
 
 **Papel rayado:** donde se escriben notas, `--card` con rayas `--line` cada 28 px, sin borde: las rayas hacen de campo. Se guarda solo, sin botón.

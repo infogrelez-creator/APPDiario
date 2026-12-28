@@ -4,6 +4,7 @@ import type { Task } from "./supabase";
 export type ArtKind =
   // Trabajo
   | "phone" | "mail" | "invoice" | "meeting" | "parcel" | "card" | "laptop" | "megaphone" | "shirt" | "idea" | "person" | "fault"
+  | "skill"
   // Personal
   | "cart" | "gift" | "tooth" | "health" | "meal" | "coffee" | "washing" | "key" | "train" | "plane" | "car" | "book"
   | "ticket" | "scissors" | "pet" | "papers" | "friends" | "mountain" | "plant" | "bed" | "water" | "star" | "clock"
