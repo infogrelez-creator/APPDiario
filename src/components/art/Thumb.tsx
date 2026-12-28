@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ArtKind } from "@/lib/illustrate";
+import { FOOD_ART } from "./food";
 
 const INK = "#22304a", W = "#fff", RED = "#e2553a", YEL = "#f6b73c", GRN = "#3a9d7c", BLU = "#3d7fc4", PUR = "#7a5bb0", SKIN = "#e5a37a", GREY = "#c3ccd6", BRN = "#a86b3c";
 
@@ -32,6 +33,7 @@ const LongBar = ({ y }: { y: number }) => (
 );
 
 const ART: Record<ArtKind, ReactNode> = {
+  ...FOOD_ART,
   /* ── Trabajo ── */
   phone: <><rect x={19} y={7} width={26} height={50} rx={6} fill={INK} /><rect x={22} y={13} width={20} height={36} rx={2} fill={W} /><circle cx={32} cy={31} r={8} fill={GRN} /><path d="M28.6 28q0 6 6.6 6.6l1-2-2.4-1.3-1 .9q-1.5-.7-1.9-1.9l.9-1-1.2-2.4z" fill={W} /><path d="M48 21q5 5 0 11M52 16q9 10 0 21" fill="none" stroke={GRN} strokeWidth={2.6} strokeLinecap="round" /></>,
   mail: <><rect x={8} y={17} width={48} height={33} rx={4} fill={W} /><path d="M8 47l17-14h14l17 14q-1 3-4 3H12q-3 0-4-3z" fill="#dfe7ef" /><path d="M9 19l23 19 23-19q-1-2-3-2H12q-2 0-3 2z" fill={YEL} /><circle cx={52} cy={17} r={6.5} fill={RED} /></>,

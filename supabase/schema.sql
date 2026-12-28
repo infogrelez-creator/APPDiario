@@ -85,6 +85,50 @@ alter table public.gym_plans enable row level security;
 create policy "own workouts" on public.gym_workouts for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own plans" on public.gym_plans for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- GYM · MENÚ: platos previstos, lista de la compra y calorías
+create table if not exists public.food_dishes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  meal text not null check (meal in ('desayuno','comida','merienda','cena')),
+  title text not null,
+  ingredients text[] not null default '{}',
+  kcal int,
+  unique (user_id, date, meal)
+);
+create table if not exists public.food_shopping (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.food_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  meal text not null check (meal in ('desayuno','comida','merienda','cena')),
+  name text not null,
+  grams numeric,                -- null = calorías puestas a mano
+  kcal int not null,
+  protein numeric,
+  source text not null default 'manual' check (source in ('manual','foto','menu')),
+  created_at timestamptz not null default now()
+);
+create index if not exists food_log_user_date on public.food_log (user_id, date);
+create table if not exists public.food_goal (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  kcal int
+);
+alter table public.food_dishes enable row level security;
+alter table public.food_shopping enable row level security;
+alter table public.food_log enable row level security;
+alter table public.food_goal enable row level security;
+create policy "own dishes" on public.food_dishes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own shopping" on public.food_shopping for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own food log" on public.food_log for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own food goal" on public.food_goal for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 -- FRANCÉS
 create table if not exists public.fr_sessions (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,

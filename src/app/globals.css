@@ -321,6 +321,23 @@ input:disabled, textarea:disabled { background: var(--line); color: var(--muted)
 .tm-laps { margin-top: 12px; list-style: none; }
 .tm-laps li { display: flex; justify-content: space-between; padding: 8px 4px; border-top: 1px solid var(--line); }
 
+/* ── Gym · Menú ── */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 18px; }
+.week .day { width: auto; }
+.week .day:focus-visible { outline-offset: -3px; }
+.week .day[aria-pressed="true"]:focus-visible { outline-color: var(--white); }
+.meals { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; }
+.meals .chip { min-width: 0; padding: 8px 4px; font-size: 16px; }
+.food-form { padding: 12px; border-top: 1px solid var(--line); }
+.list > .food-form:first-child { border-top: 0; }
+.food-form .btn.block { margin-top: 4px; }
+.kcal-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.kcal-top b { display: block; font-family: var(--display); font-size: 34px; line-height: 36px; font-weight: 700; }
+.kcal-top span { font-size: 14px; line-height: 20px; }
+.kcal-top > :last-child { text-align: right; }
+.panel .link { margin-bottom: -12px; }
+.row input.grams { flex: none; width: 72px; text-align: center; }
+
 /* ── Francés ── */
 .fr-bar { height: 8px; margin-top: 18px; overflow: hidden; border-radius: var(--r); background: rgb(255 255 255 / .18); }
 .fr-bar div { height: 100%; border-radius: var(--r); background: var(--white); transition: width .3s; }

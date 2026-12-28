@@ -10,6 +10,8 @@ export type ArtKind =
   // Gym
   | "pullup" | "dips" | "press" | "row" | "curl" | "squat" | "deadlift" | "lunge" | "plank" | "raise" | "bridge"
   | "legraise" | "pushup" | "floorpress" | "jump" | "run" | "climb" | "stopwatch" | "dumbbell"
+  // Comida (Menú de Gym)
+  | "egg" | "fish" | "meat" | "milk" | "bowl" | "bread" | "fruit" | "salad"
   // Francés
   | "news" | "grammar" | "vocab" | "writing" | "cafe";
 

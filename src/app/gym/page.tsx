@@ -16,9 +16,10 @@ import {
   type Climb, type ExerciseLog, type PlanDay, type WeekPlan, type Workout, type WorkoutType,
 } from "@/lib/gym";
 import { ensurePlan, syncPlanToCalendar } from "./sync";
+import Menu from "./Menu";
 import { Music, Timer } from "./Timer";
 
-type Tab = "hoy" | "semana" | "progreso";
+type Tab = "hoy" | "semana" | "progreso" | "menu";
 
 export default function Page() {
   const now = useNow();
@@ -57,9 +58,10 @@ function Gym({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>((useSearchParams().get("tab") as Tab) || "hoy");
   return (
     <>
-      <Tabs label="Apartados de Gym" options={[["hoy", "Hoy"], ["semana", "Semana"], ["progreso", "Progreso"]]} value={tab} onChange={setTab} />
+      <Tabs label="Apartados de Gym" options={[["hoy", "Hoy"], ["semana", "Semana"], ["menu", "Menú"], ["progreso", "Progreso"]]} value={tab} onChange={setTab} />
       {tab === "hoy" && <Hoy today={today} />}
       {tab === "semana" && <Semana today={today} />}
+      {tab === "menu" && <Menu today={today} />}
       {tab === "progreso" && <Progreso today={today} />}
     </>
   );

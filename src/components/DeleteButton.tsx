@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 
-/** Aspa de borrar en dos toques: el primero pide confirmación durante 4 segundos. */
-export default function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+/** Aspa de borrar en dos toques: el primero pide confirmación durante 4 segundos. Con `text`, un enlace en vez del aspa. */
+export default function DeleteButton({ name, text, onDelete }: { name: string; text?: string; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const askedAt = useRef(0);
 
@@ -14,7 +14,7 @@ export default function DeleteButton({ name, onDelete }: { name: string; onDelet
   }, [confirming]);
 
   return (
-    <button type="button" className={`iconbtn ${confirming ? "confirm" : ""}`}
+    <button type="button" className={text ? `link ${confirming ? "danger" : ""}` : `iconbtn ${confirming ? "confirm" : ""}`}
       aria-label={`${confirming ? "Confirmar borrado" : "Borrar"}: ${name}`}
       onClick={() => {
         if (!confirming) {
@@ -22,7 +22,7 @@ export default function DeleteButton({ name, onDelete }: { name: string; onDelet
           setConfirming(true);
         } else if (Date.now() - askedAt.current >= 400) onDelete(); // un doble toque sin querer no borra
       }}>
-      {confirming ? "Borrar" : <Icon name="x" />}
+      {confirming ? (text ? "Toca otra vez para borrar" : "Borrar") : text ?? <Icon name="x" />}
     </button>
   );
 }

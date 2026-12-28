@@ -94,6 +94,8 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Interiores:** cabecera con su cielo y dibujo, título en tinta; pestañas; una sola acción en `--accent`. En Gym hoy es "Registrar entreno de hoy"; en Francés "Empezar con…" / "Seguir con…", "Hecho" o "Corregir con Claude"; en Grelez, Calendario y Personal el botón de añadir. "Priorizar con Claude" y el temporizador son secundarios. Con el temporizador en marcha, su acción pasa a ser la principal.
 
+**Gym, Menú:** tres fichas bajo las pestañas (Comidas, Compra, Calorías), para que cada una quepa sin mucho scroll. Comidas enseña un solo día: se cambia en la tira de siete, y cada fila se despliega para editarla. Compra: la fila de tarea, sin hora. Calorías: panel con el total y el objetivo, y debajo lo anotado por comida; las cifras de la foto se pueden corregir antes de añadirlas. Cada alimento lleva su dibujo (`foodArt` en `src/lib/food.ts`, dibujos en `src/components/art/food.tsx`).
+
 ## El gesto: la niebla
 
 Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 1, 0.75 y 0.55 (la de delante es opaca para que no se transparenten las casas)), detrás de los textos y delante de montañas y casas.
