@@ -7,6 +7,7 @@
  */
 import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
+import type { Movement, NewMovement } from "./finance";
 import type { FrSession, VocabItem, Word, Writing } from "./frances";
 
 export type NewTask = Pick<Task, "title" | "area"> & Partial<Task>;
@@ -29,6 +30,10 @@ export interface Store {
   goals(weekStart: string): Promise<Goal[]>;
   saveGoal(g: Omit<Goal, "id" | "created_at"> & { id?: string }): Promise<Goal>;
   deleteGoal(id: string): Promise<void>;
+  /** Gastos e ingresos entre dos fechas, los más recientes primero. */
+  movements(from: string, to: string): Promise<Movement[]>;
+  addMovement(m: NewMovement): Promise<Movement>;
+  deleteMovement(id: string): Promise<void>;
   updateTask(id: string, patch: Partial<Task>): Promise<void>;
   deleteTask(id: string): Promise<void>;
   events(date: string): Promise<CalEvent[]>;

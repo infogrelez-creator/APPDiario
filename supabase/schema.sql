@@ -190,3 +190,18 @@ create table if not exists public.notes (
 create index if not exists notes_user_date on public.notes (user_id, date);
 alter table public.notes enable row level security;
 create policy "own notes" on public.notes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- PERSONAL: gastos e ingresos
+create table if not exists public.movements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null default current_date,
+  kind text not null check (kind in ('gasto','ingreso')),
+  cents int not null check (cents > 0),  -- importe en céntimos de euro
+  category text not null,                -- clave de CATEGORIES en src/lib/finance.ts
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists movements_user_date on public.movements (user_id, date);
+alter table public.movements enable row level security;
+create policy "own movements" on public.movements for all using (user_id = auth.uid()) with check (user_id = auth.uid());

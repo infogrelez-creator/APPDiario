@@ -102,6 +102,8 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Papel rayado:** donde se escriben notas, `--card` con rayas `--line` cada 28 px, sin borde: las rayas hacen de campo. Se guarda solo, sin botón.
 
+**Finanzas (Personal):** se apunta contestando a tres preguntas en la misma tarjeta (gasto o ingreso, cantidad y día, categoría); tocar la categoría guarda y ofrece "Deshacer". Debajo, el mes: lo que queda, en qué se va y los movimientos por día. Los ingresos van en `--ok` y con "+"; los gastos en tinta y con "−", porque gastar no es un error. "Siguiente" es la única acción en `--accent`.
+
 ## El gesto: la niebla
 
 Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 1, 0.75 y 0.55 (la de delante es opaca para que no se transparenten las casas)), detrás de los textos y delante de montañas y casas.

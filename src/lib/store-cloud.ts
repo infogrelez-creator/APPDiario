@@ -2,6 +2,7 @@
 import { api, supabase, type CalEvent, type Client, type Goal, type Idea, type Note, type Task } from "./supabase";
 import type { Store } from "./store";
 import type { WeekPlan, Workout } from "./gym";
+import type { Movement } from "./finance";
 import type { FrSession, VocabItem, Writing } from "./frances";
 
 const must = <T,>({ data, error }: { data: T | null; error: { message: string } | null }) => {
@@ -58,6 +59,18 @@ export const cloudStore: Store = {
   },
   async deleteGoal(id) {
     must(await supabase.from("goals").delete().eq("id", id));
+  },
+  async movements(from, to) {
+    return must(
+      await supabase.from("movements").select("*").gte("date", from).lte("date", to)
+        .order("date", { ascending: false }).order("created_at", { ascending: false }),
+    ) as Movement[];
+  },
+  async addMovement(m) {
+    return must(await supabase.from("movements").insert(m).select().single()) as Movement;
+  },
+  async deleteMovement(id) {
+    must(await supabase.from("movements").delete().eq("id", id));
   },
   async updateTask(id, patch) {
     must(await supabase.from("tasks").update(patch).eq("id", id));

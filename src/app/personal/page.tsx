@@ -13,9 +13,10 @@ import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { addMinutes, getStore, parseQuick, quickHint } from "@/lib/store";
 import { addDays, weekStart } from "@/lib/gym";
+import Finanzas from "./Finanzas";
 import type { CalEvent, Goal, Task } from "@/lib/supabase";
 
-type Tab = "tareas" | "objetivos";
+type Tab = "tareas" | "objetivos" | "finanzas";
 const PERSONAL: Task["area"][] = ["personal", "calendario"];
 
 export default function Page() {
@@ -37,8 +38,8 @@ function Personal({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>((useSearchParams().get("tab") as Tab) || "tareas");
   return (
     <>
-      <Tabs label="Apartados de Personal" options={[["tareas", "Tareas"], ["objetivos", "Objetivos"]]} value={tab} onChange={setTab} />
-      {tab === "tareas" ? <Tareas today={today} /> : <Objetivos today={today} />}
+      <Tabs label="Apartados de Personal" options={[["tareas", "Tareas"], ["objetivos", "Objetivos"], ["finanzas", "Finanzas"]]} value={tab} onChange={setTab} />
+      {tab === "finanzas" ? <Finanzas today={today} /> : tab === "objetivos" ? <Objetivos today={today} /> : <Tareas today={today} />}
     </>
   );
 }

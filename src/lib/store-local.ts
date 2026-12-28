@@ -1,18 +1,19 @@
 "use client";
 import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
+import type { Movement } from "./finance";
 import type { FrSession, VocabItem, Writing } from "./frances";
 import { sortEvents, sortTasks, visibleOn, type Store } from "./store";
 
 const KEY = "diaadia:v1";
-type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[]; notes: Note[] };
+type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[]; notes: Note[]; movements: Movement[] };
 const EVENT = "diaadia:tasks";
 
 function read(): DB {
   try {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [] };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [] };
   }
 }
 function write(db: DB, tasksChanged = false) {
@@ -85,6 +86,22 @@ export const localStore: Store = {
     const db = read();
     db.goals = db.goals.filter((g) => g.id !== id);
     write(db, true);
+  },
+  async movements(from, to) {
+    return read().movements.filter((m) => m.date >= from && m.date <= to)
+      .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+  },
+  async addMovement(m) {
+    const db = read();
+    const saved: Movement = { ...m, id: crypto.randomUUID(), created_at: now() };
+    db.movements.push(saved);
+    write(db);
+    return saved;
+  },
+  async deleteMovement(id) {
+    const db = read();
+    db.movements = db.movements.filter((m) => m.id !== id);
+    write(db);
   },
   async updateTask(id, patch) {
     const db = read();
