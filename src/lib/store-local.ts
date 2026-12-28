@@ -1,18 +1,18 @@
 "use client";
-import type { CalEvent, Client, Goal, Idea, Task } from "./supabase";
+import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
 import type { FrSession, VocabItem, Writing } from "./frances";
 import { sortEvents, sortTasks, visibleOn, type Store } from "./store";
 
 const KEY = "diaadia:v1";
-type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[] };
+type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[]; notes: Note[] };
 const EVENT = "diaadia:tasks";
 
 function read(): DB {
   try {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [] };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [] };
   }
 }
 function write(db: DB, tasksChanged = false) {
@@ -50,6 +50,26 @@ export const localStore: Store = {
         (t) => !t.event_id && !!t.due_date && t.due_date >= from && t.due_date <= to && (!areas || areas.includes(t.area)),
       ),
     ).sort((a, b) => (a.due_date ?? "").localeCompare(b.due_date ?? ""));
+  },
+  async undated() {
+    return read().tasks.filter((t) => !t.due_date && !t.event_id && !t.parent_id && !t.done).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async notes() {
+    return read().notes.filter((n) => !n.date).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  },
+  async dayNote(date) {
+    return read().notes.find((n) => n.date === date) ?? null;
+  },
+  async saveNote(n) {
+    const db = read();
+    const old = db.notes.find((x) => x.id === n.id);
+    db.notes = [...db.notes.filter((x) => x.id !== n.id), { ...n, created_at: old?.created_at ?? now(), updated_at: now() }];
+    write(db);
+  },
+  async deleteNote(id) {
+    const db = read();
+    db.notes = db.notes.filter((n) => n.id !== id);
+    write(db);
   },
   async goals(weekStart) {
     return read().goals.filter((g) => g.week_start === weekStart).sort((a, b) => a.created_at.localeCompare(b.created_at));

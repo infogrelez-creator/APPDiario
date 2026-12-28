@@ -35,6 +35,9 @@ export type CalEvent = {
 /** Objetivo semanal (p. ej. "Leer 3 veces": target 3). */
 export type Goal = { id: string; week_start: string; title: string; target: number; progress: number; created_at: string };
 
+/** Nota de la agenda: con fecha es la nota de ese día; sin fecha, una nota suelta. */
+export type Note = { id: string; text: string; date: string | null; created_at: string; updated_at: string };
+
 export type Idea = { id: string; text: string; created_at: string };
 
 export type Client = {

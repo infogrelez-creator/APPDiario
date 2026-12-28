@@ -1,0 +1,13 @@
+/* Carruseles (ver diseno.md, "Carruseles") */
+.car-head { display: flex; align-items: center; gap: 4px 12px; min-height: 44px; margin: 18px 0 4px; }
+.car-head .section { flex: 1; min-width: 0; margin: 0; }
+.car-head .section::first-letter { text-transform: uppercase; }
+.car-arrows { display: flex; margin-right: -8px; }
+.car-arrows .iconbtn { color: var(--ink); }
+.car-arrows .iconbtn:disabled { color: var(--ctl); opacity: .5; background: none; }
+.car { display: flex; align-items: flex-start; gap: 12px; margin: 0 -18px; padding: 0 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 18px; scrollbar-width: none; }
+.car::-webkit-scrollbar { display: none; }
+.car > * { flex: none; min-width: 0; scroll-snap-align: start; }
+@media (min-width: 640px) {
+  .car { margin: 0; padding: 0; scroll-padding: 0; border-radius: var(--r-lg); }
+}

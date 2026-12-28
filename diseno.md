@@ -94,6 +94,12 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Interiores:** cabecera con su cielo y dibujo, título en tinta; pestañas; una sola acción en `--accent`. En Gym hoy es "Registrar entreno de hoy"; en Francés "Empezar con…" / "Seguir con…", "Hecho" o "Corregir con Claude"; en Grelez, Calendario y Personal el botón de añadir. "Priorizar con Claude" y el temporizador son secundarios. Con el temporizador en marcha, su acción pasa a ser la principal.
 
+**Agenda (Calendario):** se pasa con el dedo como una agenda de papel, para que casi nada dependa de bajar por la pantalla. Tira de 21 días y "Otro día"; campo de apuntar (al escribir, elige entre el día y "Sin fecha"); una página por día con citas, tareas y su nota (cinco filas y "Ver las N de este día"); "Sin fecha", de tres en tres; "Notas", en tarjetas de 216 × 180. Las atrasadas solo salen en la página de hoy. Una tarea pasa de tener día a no tenerlo con "Quitar fecha", y al revés con "Pasar a hoy" y "Poner día".
+
+**Carruseles:** pieza única (`Carousel`). Asoma el siguiente elemento, y el título lleva flechas en tinta, que solo aparecen si hay más de lo que se ve. Las páginas de día ocupan todo el ancho y el alto se ajusta a la que se ve.
+
+**Papel rayado:** donde se escriben notas, `--card` con rayas `--line` cada 28 px, sin borde: las rayas hacen de campo. Se guarda solo, sin botón.
+
 ## El gesto: la niebla
 
 Sobre el paisaje de la portada, tres bancos de niebla planos (ondas, sin degradado, color `--bg` con opacidades 1, 0.75 y 0.55 (la de delante es opaca para que no se transparenten las casas)), detrás de los textos y delante de montañas y casas.

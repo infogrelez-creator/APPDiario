@@ -1,201 +1,107 @@
 "use client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ensureCurrentPlans } from "@/app/gym/sync";
-import { useCallback, useEffect, useState } from "react";
-import { Mark } from "@/components/Check";
 import Icon from "@/components/Icon";
-import TaskRow, { sectionLink } from "@/components/TaskRow";
 import Top from "@/components/Top";
-import Thumb, { Empty } from "@/components/art/Thumb";
-import { artFor } from "@/lib/illustrate";
-import { useNow } from "@/lib/useNow";
-import { useTasks } from "@/lib/useTasks";
+import { addDays } from "@/lib/gym";
 import { addMinutes, getStore, parseQuick, quickHint } from "@/lib/store";
-import type { CalEvent, Task } from "@/lib/supabase";
+import { useNow } from "@/lib/useNow";
+import Days from "./Days";
+import Notes from "./Notes";
+import Undated from "./Undated";
+import "./agenda.css";
 
 const iso = (d: Date) => d.toLocaleDateString("sv-SE");
-const AREAS = ["grelez", "personal", "gym", "frances"] as const;
-/** Las antiguas tareas "calendario" se muestran como personales. */
-const group = (a: Task["area"]) => (a === "calendario" ? "personal" : a);
+/** Días que se pueden pasar con el dedo; más allá se llega con "Otro día". */
+const SPAN = 21;
 
 export default function Page() {
   const now = useNow();
   if (!now) return <main><Top title="Calendario" scene="calendario" /><p className="empty">Cargando…</p></main>;
-  return <Calendario today={iso(now)} />;
+  return <Agenda today={iso(now)} />;
 }
 
-function Calendario({ today }: { today: string }) {
+function Agenda({ today }: { today: string }) {
   const [date, setDate] = useState(today);
-  const { tasks, add, toggle, remove, postpone } = useTasks(date);
-  const [events, setEvents] = useState<CalEvent[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [from, setFrom] = useState(addDays(today, -1));
+  const days = useMemo(() => Array.from({ length: SPAN }, (_, i) => addDays(from, i)), [from]);
   const [text, setText] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
+  const [undated, setUndated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const [undatedVersion, setUndatedVersion] = useState(0);
+  const field = useRef<HTMLInputElement>(null);
 
-  const loadEvents = useCallback(async () => {
-    try {
-      await ensureCurrentPlans(today);
-      setEvents(await (await getStore()).events(date));
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [date, today]);
-
+  // El plan de Gym de la semana crea sus citas: al terminar, se recargan las páginas.
   useEffect(() => {
-    let off = () => {};
-    getStore().then((s) => {
-      off = s.onTasksChange(loadEvents);
-      loadEvents();
-    });
-    return () => off();
-  }, [loadEvents]);
+    ensureCurrentPlans(today).then(() => setVersion((v) => v + 1));
+  }, [today]);
+
+  const go = (d: string) => {
+    setDate(d);
+    if (!text.trim()) setUndated(false); // se está mirando un día: lo siguiente se apunta ahí
+  };
+  const jump = (d: string) => {
+    if (!days.includes(d)) setFrom(addDays(d, -1));
+    go(d);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
-    const { start, title } = parseQuick(text);
+    const raw = text.trim();
+    if (!raw) return;
     setText("");
-    if (start) {
-      await (await getStore()).addEvent({ title, date, start, end: addMinutes(start, 60), area: null });
-      loadEvents();
-    } else {
-      add(title, "personal");
+    setError(null);
+    try {
+      const s = await getStore();
+      const { start, title } = parseQuick(raw);
+      if (undated) {
+        await s.addTask({ title: raw, area: "personal", due_date: null });
+        setUndatedVersion((v) => v + 1);
+      } else {
+        if (start) await s.addEvent({ title, date, start, end: addMinutes(start, 60), area: null });
+        else await s.addTask({ title, area: "personal", due_date: date });
+        setVersion((v) => v + 1);
+      }
+    } catch (err) {
+      setText(raw); // que no se pierda lo escrito
+      setError((err as Error).message);
     }
   };
 
-  const removeEvent = async (ev: CalEvent) => {
-    setEvents((es) => es.filter((x) => x.id !== ev.id));
-    await (await getStore()).deleteEvent(ev.id);
-  };
-
-  const list = tasks.filter((t) => !t.parent_id).sort((a, b) => AREAS.indexOf(group(a.area)) - AREAS.indexOf(group(b.area)));
-  const isToday = date === today;
-  const nowHHMM = new Date().toTimeString().slice(0, 5);
+  const dayName = date === today ? "Hoy" : new Date(`${date}T12:00:00`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }).replace(/^\w/, (c) => c.toUpperCase());
 
   return (
     <main>
       <Top title="Calendario" scene="calendario" day={Number(date.slice(8))} />
-      <DayStrip today={today} value={date} onChange={setDate} />
-
-      <form className="add" onSubmit={submit}>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="18:30 Reunión… o una tarea"
-          aria-label="Nuevo evento o tarea"
-          enterKeyHint="done"
-        />
-        <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
-      </form>
-      <p className="hint" aria-live="polite">{text.trim() ? quickHint(text, date, today) : null}</p>
-
-      <h2 className="section">Agenda</h2>
-      <div className="list">
-        {error ? (
-          <p className="empty error-msg" role="alert">{error}</p>
-        ) : events.length === 0 ? (
-          <Empty kind="clock" area="calendario">Sin eventos {isToday ? "hoy" : "este día"}.</Empty>
-        ) : (
-          events.map((ev) => {
-            const past = isToday && ev.end != null && ev.end < nowHHMM;
-            const live = isToday && ev.start != null && ev.start <= nowHHMM && (ev.end ?? ev.start) >= nowHHMM;
-            return (
-              <div key={ev.id} className={`event ${past ? "past" : ""}`}>
-                <button className="row lrow" aria-expanded={open === ev.id} onClick={() => setOpen(open === ev.id ? null : ev.id)}>
-                  <span className="lead hour">
-                    {ev.start ?? "Todo"}
-                    <small>{ev.end ?? "el día"}</small>
-                  </span>
-                  <Thumb kind={artFor(ev.title, ev.area)} area={ev.area} />
-                  <span className="grow">
-                    <span className="title">{ev.title}</span>
-                    {live && <span className="sub now">Ahora</span>}
-                  </span>
-                  <Icon name="down" className="chevron" />
-                </button>
-                {open === ev.id && <Subtasks event={ev} onDelete={() => removeEvent(ev)} />}
-              </div>
-            );
-          })
+      <Days days={days} today={today} value={date} version={version} onChange={go} onJump={jump}>
+        <form className="add" onSubmit={submit}>
+          <input
+            ref={field}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={undated ? "Algo que tiene que pasar" : "18:30 Reunión… o una tarea"}
+            aria-label={undated ? "Nueva tarea sin fecha" : "Nuevo evento o tarea"}
+            enterKeyHint="done"
+          />
+          <button className="btn square" aria-label="Añadir"><Icon name="plus" /></button>
+        </form>
+        {(text.trim() || undated) && (
+          <div className="chips" role="group" aria-label="Dónde apuntarlo">
+            <button type="button" className="chip" aria-pressed={!undated} onClick={() => setUndated(false)}>{dayName}</button>
+            <button type="button" className="chip" aria-pressed={undated} onClick={() => setUndated(true)}>Sin fecha</button>
+          </div>
         )}
-      </div>
-
-      <h2 className="section">Tareas {isToday ? "de hoy" : "del día"}</h2>
-      <div className="list">
-        {list.length === 0 ? (
-          <Empty kind="star" area="calendario">Nada pendiente.</Empty>
-        ) : (
-          list.map((t) => (
-            <TaskRow key={t.id} task={t} area={group(t.area)} onToggle={() => toggle(t)} onDelete={() => remove(t)}
-              meta={!t.done && t.due_date && t.due_date < today ? <span className="sub"><span className="tag late">atrasada</span></span> : null}
-              onPostpone={() => postpone(t)} {...sectionLink(t.area)} />
-          ))
-        )}
-      </div>
+        {error && <p className="hint error-msg" role="alert">{error}</p>}
+        <p className="hint" aria-live="polite">
+          {!text.trim() ? null : undated ? "Se guarda sin día, en Sin fecha" : quickHint(text, date, today)}
+        </p>
+      </Days>
+      <Undated today={today} version={undatedVersion} onAdd={() => {
+        setUndated(true);
+        field.current?.focus();
+      }} />
+      <Notes />
     </main>
-  );
-}
-
-function DayStrip({ today, value, onChange }: { today: string; value: string; onChange: (d: string) => void }) {
-  const base = new Date(`${today}T12:00:00`);
-  const days = Array.from({ length: 15 }, (_, i) => {
-    const d = new Date(base);
-    d.setDate(base.getDate() + i - 1);
-    return d;
-  });
-  return (
-    <div className="strip">
-      {days.map((d) => {
-        const k = iso(d);
-        return (
-          <button key={k} className="day" aria-pressed={k === value} aria-current={k === today ? "date" : undefined}
-            aria-label={d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })} onClick={() => onChange(k)}>
-            <span>{k === today ? "Hoy" : d.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")}</span>
-            <b>{d.getDate()}</b>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Subtasks({ event, onDelete }: { event: CalEvent; onDelete: () => void }) {
-  const [items, setItems] = useState<Task[]>([]);
-  const [text, setText] = useState("");
-
-  const load = useCallback(async () => setItems(await (await getStore()).subtasks(event.id)), [event.id]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona
-    load();
-  }, [load]);
-
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    await (await getStore()).addTask({ title: text.trim(), area: "calendario", due_date: event.date, event_id: event.id });
-    setText("");
-    load();
-  };
-  const toggle = async (t: Task) => {
-    setItems((xs) => xs.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)));
-    await (await getStore()).updateTask(t.id, { done: !t.done });
-  };
-
-  const done = items.filter((i) => i.done).length;
-  return (
-    <div className="subs">
-      {items.length > 0 && <div className="muted small">{done}/{items.length} hechas</div>}
-      {items.map((t) => (
-        <button key={t.id} className={`sub-row ${t.done ? "done" : ""}`} aria-pressed={t.done} onClick={() => toggle(t)}>
-          <Mark on={t.done} />
-          <span className="title">{t.title}</span>
-        </button>
-      ))}
-      <form className="add tight" onSubmit={add}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Añadir subtarea" aria-label="Nueva subtarea" enterKeyHint="done" />
-        <button className="btn sec square" aria-label="Añadir subtarea"><Icon name="plus" /></button>
-      </form>
-      <button className="link error-msg" onClick={onDelete}>Eliminar evento</button>
-    </div>
   );
 }
