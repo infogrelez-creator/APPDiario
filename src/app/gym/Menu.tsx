@@ -158,7 +158,7 @@ function DishForm({ dish, mealName, onSave, onDelete, onShop, onEaten, msg }: {
       <label className="field"><span>Ingredientes, separados por comas</span><input value={ingredients} onChange={(e) => setIngredients(e.target.value)} placeholder="Pollo, arroz, pimiento" /></label>
       <label className="field"><span>Calorías (opcional)</span><input inputMode="numeric" value={kcal} onChange={(e) => setKcal(e.target.value)} /></label>
       <button className="btn block" disabled={!title.trim()}>Guardar plato</button>
-      {dish && <DeleteButton name={dish.title} text="Borrar plato" onDelete={() => onDelete(dish)} />}
+      {dish && <DeleteButton name={dish.title} label="Borrar plato" onDelete={() => onDelete(dish)} />}
     </form>
   );
 }
@@ -229,7 +229,7 @@ function Compra({ today }: { today: string }) {
         <>
           <div className="section-row">
             <h2 className="section">Comprado</h2>
-            <DeleteButton name="todo lo comprado" text="Vaciar" onDelete={() => run(() => foodStore.deleteShopping(bought.map((i) => i.id)))} />
+            <DeleteButton name="todo lo comprado" label="Vaciar" onDelete={() => run(() => foodStore.deleteShopping(bought.map((i) => i.id)))} />
           </div>
           <div className="list">{bought.map(row)}</div>
         </>

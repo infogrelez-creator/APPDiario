@@ -1,5 +1,5 @@
 "use client";
-import { api, supabase, type CalEvent, type Client, type Goal, type Idea, type Task } from "./supabase";
+import { api, supabase, type CalEvent, type Client, type Goal, type Idea, type Note, type Task } from "./supabase";
 import type { Store } from "./store";
 import type { WeekPlan, Workout } from "./gym";
 import type { FrSession, VocabItem, Writing } from "./frances";
@@ -31,6 +31,24 @@ export const cloudStore: Store = {
     let q = supabase.from("tasks").select("*").is("event_id", null).gte("due_date", from).lte("due_date", to);
     if (areas) q = q.in("area", areas);
     return must(await q.order("due_date").order("created_at")) as Task[];
+  },
+  async undated() {
+    return must(
+      await supabase.from("tasks").select("*").is("due_date", null).is("event_id", null).is("parent_id", null).eq("done", false)
+        .order("created_at", { ascending: false }),
+    ) as Task[];
+  },
+  async notes() {
+    return must(await supabase.from("notes").select("*").is("date", null).order("updated_at", { ascending: false })) as Note[];
+  },
+  async dayNote(date) {
+    return must(await supabase.from("notes").select("*").eq("date", date).order("created_at").limit(1).maybeSingle()) as Note | null;
+  },
+  async saveNote(n) {
+    must(await supabase.from("notes").upsert({ ...n, updated_at: new Date().toISOString() }));
+  },
+  async deleteNote(id) {
+    must(await supabase.from("notes").delete().eq("id", id));
   },
   async goals(weekStart) {
     return must(await supabase.from("goals").select("*").eq("week_start", weekStart).order("created_at")) as Goal[];

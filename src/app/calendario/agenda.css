@@ -1,0 +1,47 @@
+/* Agenda (ver diseno.md, "Agenda") */
+
+/* Páginas de día: una por pantalla, con la altura de la que se está viendo */
+.days { gap: 18px; overflow-y: hidden; transition: height .2s ease-out; }
+.days > .page { width: 100%; scroll-snap-stop: always; }
+.page .list { margin: 0; }
+
+/* Papel rayado: aquí se escribe. Las rayas hacen de borde del campo. */
+.paper, .note-card { background-color: var(--card); background-image: linear-gradient(transparent 27px, var(--line) 27px); background-size: 100% 28px; background-attachment: local; font-size: 17px; line-height: 28px; }
+textarea.paper { display: block; min-height: 0; padding: 0 12px; border: 0; border-radius: 0; resize: none; }
+.daynote { padding: 12px 0; border-top: 1px solid var(--line); }
+.daynote textarea.paper { max-height: 224px; }
+
+/* Sin fecha: tres filas por página */
+.undated > .list { width: calc(100% - 36px); margin: 0; }
+.undated > .list:only-child { width: 100%; }
+
+/* Notas sueltas */
+.note-card { display: flex; flex-direction: column; width: 216px; height: 180px; padding: 12px 12px 0; overflow: hidden; border-radius: var(--r-lg); text-align: left; background-position: 0 12px; background-attachment: scroll; background-repeat: no-repeat; background-image: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); background-size: 100% 100%; }
+.note-card b { flex: none; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.note-card span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty-line { margin: 0; padding: 18px; border-radius: var(--r-lg); background: var(--card); color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.empty-line .thumb { flex: none; }
+
+.sheet { width: min(600px, 100%); max-width: none; height: min(560px, 100dvh); max-height: none; padding: 12px 18px 18px; border: 0; background: var(--card); color: var(--ink); }
+.sheet[open] { display: flex; flex-direction: column; gap: 12px; }
+.sheet::backdrop { background: rgb(20 34 43 / .5); }
+.sheet-head { display: flex; align-items: center; gap: 8px; }
+.sheet-head h2 { flex: 1; font-size: 26px; line-height: 30px; font-weight: 700; }
+.sheet textarea.paper { flex: 1; margin: 0 -18px; padding: 0 18px; width: auto; }
+.daynote textarea.paper:focus-visible { outline-offset: -2px; }
+/* Es el único campo de la ventana y ya tiene el cursor */
+.sheet textarea.paper:focus-visible { outline: 0; }
+@media (max-width: 639px) {
+  .sheet { height: 100dvh; margin: 0; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 640px) { .sheet { border-radius: var(--r-lg); } }
+
+/* Elegir fecha: el campo nativo queda encima, invisible, para que se abra al tocar */
+.datelink { position: relative; }
+.datelink input:not([type="checkbox"]) { position: absolute; inset: 0; min-height: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.datelink:focus-within { outline: 3px solid var(--slate); outline-offset: -3px; }
+.strip .jump { place-content: center; justify-items: center; width: 64px; font-size: 14px; line-height: 20px; font-weight: 600; text-align: center; text-decoration: none; }
+@media (hover: hover) {
+  .note-card:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+}
+.note-card:active { background-color: var(--line); }

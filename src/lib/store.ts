@@ -5,7 +5,7 @@
  * - supabase: base de datos en la nube, sincronizada entre dispositivos y con Notion/Google.
  * Se usa Supabase automáticamente cuando están configuradas sus variables.
  */
-import type { CalEvent, Client, Goal, Idea, Task } from "./supabase";
+import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
 import type { FrSession, VocabItem, Word, Writing } from "./frances";
 
@@ -18,6 +18,14 @@ export interface Store {
   addTask(t: NewTask): Promise<Task>;
   /** Tareas (sin subtareas) entre dos fechas, opcionalmente de unas secciones. */
   tasksBetween(from: string, to: string, areas?: Task["area"][]): Promise<Task[]>;
+  /** Tareas sin fecha y sin hacer, de cualquier sección; primero la última apuntada. */
+  undated(): Promise<Task[]>;
+  /** Notas sueltas (sin fecha); primero la última tocada. */
+  notes(): Promise<Note[]>;
+  dayNote(date: string): Promise<Note | null>;
+  /** Crea o actualiza: el id lo pone quien la escribe, así guardar dos veces seguidas no duplica. */
+  saveNote(n: Pick<Note, "id" | "text" | "date">): Promise<void>;
+  deleteNote(id: string): Promise<void>;
   goals(weekStart: string): Promise<Goal[]>;
   saveGoal(g: Omit<Goal, "id" | "created_at"> & { id?: string }): Promise<Goal>;
   deleteGoal(id: string): Promise<void>;

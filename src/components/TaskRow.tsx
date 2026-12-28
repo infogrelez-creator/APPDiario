@@ -18,9 +18,11 @@ export const sectionLink = (area: Task["area"]) =>
  * La fila de tarea de toda la app: casilla, dibujo y título. Al tocar el título se despliegan
  * las acciones, así borrar nunca está a un toque. `area` elige el cielo del dibujo.
  */
-export default function TaskRow({ task, area, onToggle, onDelete, onPostpone, meta, href, hrefLabel, className }: {
+export default function TaskRow({ task, area, onToggle, onDelete, onPostpone, meta, href, hrefLabel, className, actions }: {
   task: Task; area: Task["area"]; onToggle: () => void; onDelete: () => void; onPostpone?: () => void;
   meta?: ReactNode; href?: string; hrefLabel?: string; className?: string;
+  /** Acciones propias de la pantalla, delante de "Borrar". */
+  actions?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -44,6 +46,7 @@ export default function TaskRow({ task, area, onToggle, onDelete, onPostpone, me
             <button type="button" className="link" onClick={onPostpone}>Pasar a mañana</button>
           )}
           {href && <Link href={href} className="link">{hrefLabel}</Link>}
+          {actions}
           <button type="button" className="link error-msg" onClick={onDelete}>Borrar</button>
         </div>
       )}
