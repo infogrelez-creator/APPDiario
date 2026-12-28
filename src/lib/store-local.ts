@@ -1,19 +1,19 @@
 "use client";
-import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
+import type { CalEvent, Client, Fault, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
 import type { Movement } from "./finance";
 import type { FrSession, VocabItem, Writing } from "./frances";
 import { sortEvents, sortTasks, visibleOn, type Store } from "./store";
 
 const KEY = "diaadia:v1";
-type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[]; notes: Note[]; movements: Movement[] };
+type DB = { tasks: Task[]; ideas: Idea[]; clients: Client[]; events: CalEvent[]; workouts: Workout[]; plans: WeekPlan[]; fr: FrSession[]; writings: Writing[]; vocab: VocabItem[]; goals: Goal[]; notes: Note[]; movements: Movement[]; faults: Fault[] };
 const EVENT = "diaadia:tasks";
 
 function read(): DB {
   try {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [], faults: [], ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [] };
+    return { tasks: [], ideas: [], clients: [], events: [], workouts: [], plans: [], fr: [], writings: [], vocab: [], goals: [], notes: [], movements: [], faults: [] };
   }
 }
 function write(db: DB, tasksChanged = false) {
@@ -200,6 +200,26 @@ export const localStore: Store = {
   async deleteIdea(id) {
     const db = read();
     db.ideas = db.ideas.filter((i) => i.id !== id);
+    write(db);
+  },
+  async faults() {
+    return [...read().faults].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async addFault(f) {
+    const db = read();
+    const saved: Fault = { ...f, id: crypto.randomUUID(), fixed: false, created_at: now() };
+    db.faults.push(saved);
+    write(db);
+    return saved;
+  },
+  async updateFault(id, patch) {
+    const db = read();
+    db.faults = db.faults.map((f) => (f.id === id ? { ...f, ...patch } : f));
+    write(db);
+  },
+  async deleteFault(id) {
+    const db = read();
+    db.faults = db.faults.filter((f) => f.id !== id);
     write(db);
   },
   async clients() {

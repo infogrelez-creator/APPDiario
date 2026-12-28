@@ -12,8 +12,9 @@ import { artFor } from "@/lib/illustrate";
 import { api, today, type Client, type Idea } from "@/lib/supabase";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { useTasks } from "@/lib/useTasks";
+import Fallos from "./Fallos";
 
-type Tab = "tareas" | "ideas" | "clientes";
+type Tab = "tareas" | "ideas" | "fallos" | "clientes";
 
 export default function Page() {
   return (
@@ -29,9 +30,10 @@ function Grelez() {
   return (
     <main>
       <Top title="Grelez" scene="grelez" />
-      <Tabs label="Apartados de Grelez" options={[["tareas", "Tareas"], ["ideas", "Ideas"], ["clientes", "Clientes"]]} value={tab} onChange={setTab} />
+      <Tabs label="Apartados de Grelez" options={[["tareas", "Tareas"], ["ideas", "Ideas"], ["fallos", "Fallos"], ["clientes", "Clientes"]]} value={tab} onChange={setTab} />
       {tab === "tareas" && <Tareas />}
       {tab === "ideas" && <Ideas />}
+      {tab === "fallos" && <Fallos />}
       {tab === "clientes" && <Clientes />}
     </main>
   );

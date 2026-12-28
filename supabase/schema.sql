@@ -205,3 +205,15 @@ create table if not exists public.movements (
 create index if not exists movements_user_date on public.movements (user_id, date);
 alter table public.movements enable row level security;
 create policy "own movements" on public.movements for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- GRELEZ: registro de fallos y su porqué
+create table if not exists public.faults (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  text text not null,
+  why text,
+  fixed boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.faults enable row level security;
+create policy "own faults" on public.faults for all using (user_id = auth.uid()) with check (user_id = auth.uid());

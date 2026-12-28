@@ -96,6 +96,8 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Gym, Menú:** tres fichas bajo las pestañas (Comidas, Compra, Calorías), para que cada una quepa sin mucho scroll. Comidas enseña un solo día: se cambia en la tira de siete, y cada fila se despliega para editarla. Compra: la fila de tarea, sin hora. Calorías: panel con el total y el objetivo, y debajo lo anotado por comida; las cifras de la foto se pueden corregir antes de añadirlas. Cada alimento lleva su dibujo (`foodArt` en `src/lib/food.ts`, dibujos en `src/components/art/food.tsx`).
 
+**Fallos (Grelez):** arriba, una tarjeta con dos preguntas, "¿Qué ha fallado?" y "¿Por qué?" (la segunda se puede dejar para después: la fila avisa con "Falta el porqué"). Debajo, "Por arreglar" y "Arreglados". El porqué se lee en la fila sin tocar nada, porque para eso se apunta; al tocarla salen "Editar" y "Borrar". Dibujo por defecto: `fault`.
+
 **Agenda (Calendario):** se pasa con el dedo como una agenda de papel, para que casi nada dependa de bajar por la pantalla. Tira de 21 días y "Otro día"; campo de apuntar (al escribir, elige entre el día y "Sin fecha"); una página por día con citas, tareas y su nota (cinco filas y "Ver las N de este día"); "Sin fecha", de tres en tres; "Notas", en tarjetas de 216 × 180. Las atrasadas solo salen en la página de hoy. Una tarea pasa de tener día a no tenerlo con "Quitar fecha", y al revés con "Pasar a hoy" y "Poner día".
 
 **Carruseles:** pieza única (`Carousel`). Asoma el siguiente elemento, y el título lleva flechas en tinta, que solo aparecen si hay más de lo que se ve. Las páginas de día ocupan todo el ancho y el alto se ajusta a la que se ve.

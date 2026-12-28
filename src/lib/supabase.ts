@@ -40,6 +40,9 @@ export type Note = { id: string; text: string; date: string | null; created_at: 
 
 export type Idea = { id: string; text: string; created_at: string };
 
+/** Fallo en Grelez y su porqué, para arreglarlo más adelante. */
+export type Fault = { id: string; text: string; why: string | null; fixed: boolean; created_at: string };
+
 export type Client = {
   id: string;
   name: string;

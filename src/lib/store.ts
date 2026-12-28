@@ -5,7 +5,7 @@
  * - supabase: base de datos en la nube, sincronizada entre dispositivos y con Notion/Google.
  * Se usa Supabase automáticamente cuando están configuradas sus variables.
  */
-import type { CalEvent, Client, Goal, Idea, Note, Task } from "./supabase";
+import type { CalEvent, Client, Fault, Goal, Idea, Note, Task } from "./supabase";
 import type { WeekPlan, Workout } from "./gym";
 import type { Movement, NewMovement } from "./finance";
 import type { FrSession, VocabItem, Word, Writing } from "./frances";
@@ -56,6 +56,11 @@ export interface Store {
   setKnown(id: string, known: boolean): Promise<void>;
   addIdea(text: string): Promise<Idea>;
   deleteIdea(id: string): Promise<void>;
+  /** Fallos de Grelez; primero el último apuntado. */
+  faults(): Promise<Fault[]>;
+  addFault(f: Pick<Fault, "text" | "why">): Promise<Fault>;
+  updateFault(id: string, patch: Partial<Omit<Fault, "id" | "created_at">>): Promise<void>;
+  deleteFault(id: string): Promise<void>;
   clients(): Promise<Client[]>;
   client(id: string): Promise<Client | null>;
   saveClient(id: string | null, c: ClientInput): Promise<Client>;

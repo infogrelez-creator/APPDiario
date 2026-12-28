@@ -1,5 +1,5 @@
 "use client";
-import { api, supabase, type CalEvent, type Client, type Goal, type Idea, type Note, type Task } from "./supabase";
+import { api, supabase, type CalEvent, type Client, type Fault, type Goal, type Idea, type Note, type Task } from "./supabase";
 import type { Store } from "./store";
 import type { WeekPlan, Workout } from "./gym";
 import type { Movement } from "./finance";
@@ -144,6 +144,18 @@ export const cloudStore: Store = {
   },
   async deleteIdea(id) {
     must(await supabase.from("ideas").delete().eq("id", id));
+  },
+  async faults() {
+    return must(await supabase.from("faults").select("*").order("created_at", { ascending: false })) as Fault[];
+  },
+  async addFault(f) {
+    return must(await supabase.from("faults").insert(f).select().single()) as Fault;
+  },
+  async updateFault(id, patch) {
+    must(await supabase.from("faults").update(patch).eq("id", id));
+  },
+  async deleteFault(id) {
+    must(await supabase.from("faults").delete().eq("id", id));
   },
   async clients() {
     return must(await supabase.from("clients").select("*").order("name")) as Client[];

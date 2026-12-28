@@ -46,6 +46,7 @@ const ART: Record<ArtKind, ReactNode> = {
   shirt: <><path d="M23 10L7 19l6 12 6-3v28h26V28l6 3 6-12-16-9q-2 7-9 7t-9-7z" fill={GRN} /><path d="M23 10q2 7 9 7t9-7l-3-1.5q-1 5-6 5t-6-5z" fill="#2c7a60" /><path d="M36 28h6v7l-3 2-3-2z" fill={W} /></>,
   idea: <><path d="M32 7a18 18 0 0 0-10 33q2 2 2 6h16q0-4 2-6A18 18 0 0 0 32 7z" fill={YEL} /><path d="M27 45V32l5 3 5-3v13" fill="none" stroke={W} strokeWidth={2.5} strokeLinejoin="round" /><rect x={24} y={46} width={16} height={5} rx={2} fill={INK} /><rect x={27} y={52} width={10} height={5} rx={2.5} fill={INK} /></>,
   person: <><circle cx={32} cy={24} r={11} fill={SKIN} /><path d="M20.5 24a11.5 11.5 0 0 1 23 0q-3-6-10-6-6 4-13 6z" fill="#4a2f22" /><path d="M11 58q0-20 21-20t21 20z" fill={INK} /><path d="M26 38.5l6 8 6-8z" fill={W} /><path d="M32 44l3 4-3 10-3-10z" fill={RED} /></>,
+  fault: <><path d="M29 9q3-5 6 0l23 41q3 6-4 6H10q-7 0-4-6z" fill={YEL} /><path d="M32 23v14" stroke={INK} strokeWidth={6} strokeLinecap="round" /><circle cx={32} cy={47} r={3.6} fill={INK} /></>,
 
   /* ── Personal ── */
   cart: <><path d="M21 7l-1 15h9l2-13zM33 6l-2 16h10l3-13z" fill={GRN} /><circle cx={45} cy={18} r={6} fill={RED} /><path d="M12 22h42l-5 22H18z" fill={YEL} /><path d="M24 27l1 12M33 27v12M42 27l-1 12" stroke={W} strokeWidth={2.6} strokeLinecap="round" /><path d="M5 14h5l8 34h32" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /><circle cx={23} cy={54} r={4} fill={INK} /><circle cx={45} cy={54} r={4} fill={INK} /></>,
