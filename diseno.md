@@ -1,4 +1,4 @@
-# Diseño: Día a Día
+# Diseño: Trabajo
 
 Paleta elegida por Pedro (23-dic-2026): **Niebla de Belledonne**.
 
@@ -130,7 +130,8 @@ Cielo del paisaje: día `#BFD5DF` plano; tarde `#E3C9B8`; noche `#14222B` con te
 
 ## Remates
 
-- Icono de la app: cumbre blanca y banco de niebla sobre `--slate`, con una cabina del teleférico en `--accent`. A 192, 512, apple-icon y favicon.
+- Icono de la app: una agenda de anillas sobre `--slate`, con pestañas de los cielos de las secciones y una tarea marcada en `--accent`. A 192, 512, apple-icon y favicon (a 16 y 32, versión simple: anillas y una marca).
+- Nombre de la app: **Trabajo** (Pedro, 2-ene-2027).
 - `theme_color` y `background_color`: `#DCE6EA`. Color de selección: `--slate` con texto blanco.
 - Borrar de `public/` los SVG de plantilla sin uso.
 

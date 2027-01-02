@@ -1,4 +1,4 @@
--- Esquema de la app Día a Día. Todas las tablas son por usuario (RLS).
+-- Esquema de la app Trabajo. Todas las tablas son por usuario (RLS).
 
 -- Tareas compartidas por las 4 secciones (Grelez, Calendario, Gym, Francés).
 create table if not exists public.tasks (

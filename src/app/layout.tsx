@@ -7,9 +7,9 @@ const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], style: 
 const display = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: { default: "Día a Día", template: "%s · Día a Día" },
+  title: { default: "Trabajo", template: "%s · Trabajo" },
   description: "Grelez, calendario, personal, gym y francés en un solo sitio",
-  appleWebApp: { capable: true, title: "Día a Día", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Trabajo", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

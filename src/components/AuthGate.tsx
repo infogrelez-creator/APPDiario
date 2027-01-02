@@ -36,7 +36,7 @@ function CloudAuth({ children }: { children: React.ReactNode }) {
     return (
       <main className="login">
         <Scene name="calendario" day={new Date().getDate()} />
-        <h1>Día a Día</h1>
+        <h1>Trabajo</h1>
         <p className="muted">Grelez · Calendario · Personal · Gym · Francés</p>
         <button
           className="btn block"

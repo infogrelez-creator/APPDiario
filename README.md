@@ -1,4 +1,4 @@
-# Día a Día
+# Trabajo
 
 App móvil (PWA) para organizar el día de Pedro: **Grelez**, **Calendario**, **Gym** y **Francés**.
 

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Día a Día",
-    short_name: "Día a Día",
+    name: "Trabajo",
+    short_name: "Trabajo",
     description: "Grelez, calendario, personal, gym y francés en un solo sitio",
     start_url: "/",
     display: "standalone",
