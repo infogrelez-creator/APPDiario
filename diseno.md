@@ -102,6 +102,14 @@ Columna de 600 px como máximo en las pantallas interiores, márgenes de 18.
 
 **Skills (Grelez):** arriba, una tarjeta para contar la idea, dictando o escribiendo; "Crear skill" la guarda y abre su ficha. En la ficha manda un solo paso, "Redactarla con Claude" y, cuando ya hay instrucciones, "Usarla en Claude". Se guarda sola, sin botón. Mientras escucha, "Parar" va en `--slate`. Dibujo: `skill`.
 
+**Empresa de cada cuenta:** la misma sección se llama Grelez o Nuiblanche según la cuenta, con su propio dibujo (`Scene`) y sus apartados (`TABS` en `src/app/grelez/page.tsx`). Con más de cinco pestañas, se pasan con el dedo y la última asoma cortada.
+
+**Prendas (Nuiblanche):** agrupadas por fase (idea, patrón, muestra, en producción, a la venta). Al tocar una se abre su ficha: fase, unidades por talla, precio, coste y lo que se gana.
+
+**Pedidos (Nuiblanche):** arriba, para quién es, qué lleva, importe y fecha. Debajo, por entregar (primero lo que corre más prisa) y entregados.
+
+**Lo compartido:** la lista de la compra dice con quién se comparte y quién apuntó cada cosa. En Gym, la última pestaña lleva el nombre de la otra persona y solo se puede mirar.
+
 **Carruseles:** pieza única (`Carousel`). Asoma el siguiente elemento, y el título lleva flechas en tinta, que solo aparecen si hay más de lo que se ve. Las páginas de día ocupan todo el ancho y el alto se ajusta a la que se ve.
 
 **Papel rayado:** donde se escriben notas, `--card` con rayas `--line` cada 28 px, sin borde: las rayas hacen de campo. Se guarda solo, sin botón.

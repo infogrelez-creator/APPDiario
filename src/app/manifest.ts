@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Trabajo",
     short_name: "Trabajo",
-    description: "Grelez, calendario, personal, gym y francés en un solo sitio",
+    description: "Tu empresa, tu calendario, tu casa y tu deporte en un solo sitio",
     start_url: "/",
     display: "standalone",
     background_color: "#dce6ea",

@@ -8,7 +8,7 @@ const display = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "700
 
 export const metadata: Metadata = {
   title: { default: "Trabajo", template: "%s · Trabajo" },
-  description: "Grelez, calendario, personal, gym y francés en un solo sitio",
+  description: "Tu empresa, tu calendario, tu casa y tu deporte en un solo sitio",
   appleWebApp: { capable: true, title: "Trabajo", statusBarStyle: "default" },
 };
 

@@ -7,7 +7,3 @@
 .skill-send { margin-bottom: 18px; }
 .skill-send h2 { margin-bottom: 8px; font-size: 26px; line-height: 30px; font-weight: 700; }
 .skill-send .btn + .btn { margin-top: 8px; }
-
-/* Cinco pestañas en Grelez: cada una según su texto, y letra menor donde no caben */
-.tabs:has(button:nth-child(5)) button { flex: 1 1 auto; }
-@media (max-width: 379px) { .tabs:has(button:nth-child(5)) button { padding: 0 2px; font-size: 14px; } }

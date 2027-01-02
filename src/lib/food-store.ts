@@ -16,6 +16,8 @@ export interface FoodStore {
   addShopping(names: string[]): Promise<void>;
   setBought(id: string, done: boolean): Promise<void>;
   deleteShopping(ids: string[]): Promise<void>;
+  /** Avisa cuando la otra persona de la casa cambia la lista. */
+  onShoppingChange(cb: () => void): () => void;
   log(from: string, to: string): Promise<FoodLog[]>;
   addLog(entries: Omit<FoodLog, "id" | "created_at">[]): Promise<void>;
   deleteLog(id: string): Promise<void>;
@@ -49,6 +51,7 @@ const local: FoodStore = {
   async shopping() { return read().shopping; },
   async addShopping(names) { update((db) => ({ shopping: [...db.shopping, ...names.map((name) => ({ ...stamp(), name, done: false }))] })); },
   async setBought(id, done) { update((db) => ({ shopping: db.shopping.map((i) => (i.id === id ? { ...i, done } : i)) })); },
+  onShoppingChange() { return () => {}; },
   async deleteShopping(ids) { update((db) => ({ shopping: db.shopping.filter((i) => !ids.includes(i.id)) })); },
   async log(from, to) { return read().log.filter((l) => l.date >= from && l.date <= to); },
   async addLog(entries) { update((db) => ({ log: [...db.log, ...entries.map((e) => ({ ...e, ...stamp() }))] })); },
@@ -69,6 +72,14 @@ const cloud: FoodStore = {
   async shopping() { return must(await supabase.from("food_shopping").select("*").order("created_at")) as ShopItem[]; },
   async addShopping(names) { must(await supabase.from("food_shopping").insert(names.map((name) => ({ name })))); },
   async setBought(id, done) { must(await supabase.from("food_shopping").update({ done }).eq("id", id)); },
+  onShoppingChange(cb) {
+    const ch = supabase.channel(`compra-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "food_shopping" }, cb).subscribe();
+    // Con el móvil bloqueado se pierden avisos: al volver a la app se recarga.
+    const back = () => { if (document.visibilityState === "visible") cb(); };
+    document.addEventListener("visibilitychange", back);
+    return () => { supabase.removeChannel(ch); document.removeEventListener("visibilitychange", back); };
+  },
   async deleteShopping(ids) { must(await supabase.from("food_shopping").delete().in("id", ids)); },
   async log(from, to) {
     return must(await supabase.from("food_log").select("*").gte("date", from).lte("date", to).order("created_at")) as FoodLog[];

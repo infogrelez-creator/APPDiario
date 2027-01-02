@@ -8,7 +8,7 @@ export const MEAL_ART: Record<Meal, ArtKind> = { desayuno: "coffee", comida: "me
 
 /** Plato previsto en el menú: uno por día y comida. */
 export type Dish = { id: string; date: string; meal: Meal; title: string; ingredients: string[]; kcal: number | null };
-export type ShopItem = { id: string; name: string; done: boolean; created_at: string };
+export type ShopItem = { /** Quién lo apuntó (solo con cuentas). */ user_id?: string; id: string; name: string; done: boolean; created_at: string };
 /** Algo comido. `grams` es null cuando las calorías se pusieron a mano. */
 export type FoodLog = {
   id: string; date: string; meal: Meal; name: string; grams: number | null; kcal: number; protein: number | null;

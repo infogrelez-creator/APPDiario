@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { requireUser } from "@/lib/server";
+import { requireClaude } from "@/lib/server";
 
 const client = new Anthropic();
 
@@ -21,7 +21,7 @@ const Content = z.object({
  * Body: { date }. Usa los errores recientes de sus redacciones para elegir la teoría.
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireClaude(req);
   if (auth instanceof Response) return auth;
   const { date } = await req.json();
 
@@ -40,11 +40,11 @@ export async function POST(req: Request) {
     fallbacks: "default",
     tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 4 }],
     system:
-      "Eres el profesor de francés de Pedro, hispanohablante que prepara el DALF C1 (enero de 2027). " +
+      `Eres el profesor de francés de ${auth.profile.name}, hispanohablante que prepara el DALF C1. ` +
       "Prepara su sesión diaria de 1 hora. Busca 2 noticias de HOY en medios franceses (Le Monde, France Info, Libération, Les Échos, RFI…) " +
       "sobre economía, empresa, sociedad o cultura; resume cada una en francés de nivel C1 (180-250 palabras, con tus palabras, sin copiar) " +
       "con la fuente y la URL, y 3 preguntas de comprensión. Teoría: un punto de gramática o de argumentación útil para el C1, " +
-      "priorizando los errores recientes de Pedro si los hay (explicación en español, ejemplos en francés). " +
+      "priorizando sus errores recientes si los hay (explicación en español, ejemplos en francés). " +
       "5 ejercicios de opción múltiple sobre esa teoría (answer = índice de la opción correcta). " +
       "8 palabras o expresiones C1 sacadas de las noticias, con traducción al español y ejemplo. " +
       "Producción escrita: alterna síntesis de documentos y ensayo argumentado del DALF; indica palabras.",

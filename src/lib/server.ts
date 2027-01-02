@@ -6,8 +6,21 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 /** Cliente con permisos de administrador (solo servidor). */
 export const admin = () => createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 
+export type ServerProfile = { name: string; business: "grelez" | "nuiblanche"; gym_about: string };
+
+/** La empresa de cada uno, para que Claude sepa de qué habla. */
+export const aboutBusiness = (p: ServerProfile) =>
+  p.business === "nuiblanche" ? "Nuiblanche, una marca que hace ropa" : "Grelez";
+
+/** Como requireUser, para lo que usa Claude: avisa si aún no está conectado. */
+export async function requireClaude(req: Request) {
+  const auth = await requireUser(req);
+  if (auth instanceof Response || process.env.ANTHROPIC_API_KEY) return auth;
+  return Response.json({ error: "Claude todavía no está conectado a la app" }, { status: 503 });
+}
+
 /** Comprueba el token del usuario y devuelve un cliente que respeta RLS. */
-export async function requireUser(req: Request): Promise<{ user: User; db: SupabaseClient } | Response> {
+export async function requireUser(req: Request): Promise<{ user: User; db: SupabaseClient; profile: ServerProfile } | Response> {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   if (!token) return Response.json({ error: "No has iniciado sesión" }, { status: 401 });
   const db = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -16,7 +29,10 @@ export async function requireUser(req: Request): Promise<{ user: User; db: Supab
   });
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return Response.json({ error: "Sesión caducada" }, { status: 401 });
-  return { user: data.user, db };
+  // Sin perfil no hay invitación: no puede usar Claude ni lo demás.
+  const { data: profile } = await db.from("profiles").select("name,business,gym_about").maybeSingle();
+  if (!profile) return Response.json({ error: "Esta cuenta no tiene invitación" }, { status: 403 });
+  return { user: data.user, db, profile: profile as ServerProfile };
 }
 
 /** Access token de Google a partir del refresh token guardado. */

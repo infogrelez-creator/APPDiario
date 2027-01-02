@@ -1,6 +1,6 @@
 # Trabajo
 
-App móvil (PWA) para organizar el día de Pedro: **Grelez**, **Calendario**, **Gym** y **Francés**.
+App móvil (PWA) para organizar el día: la empresa de cada uno (**Grelez** o **Nuiblanche**), **Calendario**, **Personal**, **Gym** y **Francés**.
 
 ## Estado
 - ✅ Pantalla principal con los 4 botones.
@@ -14,8 +14,13 @@ App móvil (PWA) para organizar el día de Pedro: **Grelez**, **Calendario**, **
 
 ## Dos modos
 - **Local** (por defecto, sin configurar nada): los datos se guardan en el propio móvil. Ideal para probar la interfaz.
-- **Nube**: al rellenar las variables de `.env.example`, la app usa Supabase, pide entrar con Google
-  y activa Notion (tareas de Grelez), Gmail (correos por cliente), Google Calendar y Claude (priorizar el día).
+- **Nube**: al rellenar las variables de `.env.example`, la app usa Supabase y pide entrar con email y contraseña.
+  Con sus claves se activan aparte Claude y Notion (solo Grelez). Google (Calendar y Gmail) necesita además volver a poner su inicio de sesión.
+
+## Cuentas
+- Para crear una cuenta hace falta un código de la tabla `invites`, que fija la casa y la empresa. Lo comprueban la función `supabase/functions/alta` y el trigger `accept_invite`.
+- Entre las personas de una casa solo se comparten la lista de la compra y los entrenamientos (sin notas ni sensaciones). Lo demás es privado por RLS.
+- La primera vez que se entra en un móvil con datos de antes, se ofrece pasarlos a la cuenta (`src/lib/import-local.ts`). Lo del móvil no se borra.
 
 ## Arrancar
 ```bash
@@ -25,7 +30,7 @@ npm run dev        # http://localhost:3000
 
 ## Activar la nube (más adelante)
 1. Crear un proyecto en Supabase y ejecutar `supabase/schema.sql`.
-2. Supabase → Auth → Google: activar con un cliente OAuth de Google Cloud (APIs Calendar y Gmail habilitadas).
+2. Publicar la función `alta` sin verificación de JWT y crear una casa (`households`) con sus códigos (`invites`).
 3. Crear una integración de Notion, compartir con ella la base de datos de tareas y poner su id.
 4. Clave de la API de Claude.
 5. Copiar `.env.example` a `.env.local` (o a las variables de Vercel) y rellenar.

@@ -5,6 +5,7 @@ import DeleteButton from "@/components/DeleteButton";
 import Top from "@/components/Top";
 import { useAutosave } from "@/app/calendario/useAutosave";
 import { skillStore, type SkillPatch } from "@/lib/skill-store";
+import { BUSINESS_NAME, useProfile } from "@/lib/profile";
 import { messageForClaude, parseSkillMd, type Skill, type SkillDraft } from "@/lib/skills";
 import { cloudEnabled } from "@/lib/store";
 import { api } from "@/lib/supabase";
@@ -37,6 +38,7 @@ function Loader() {
 }
 
 function SkillCard({ skill }: { skill: Skill }) {
+  const business = BUSINESS_NAME[useProfile().business];
   const router = useRouter();
   const [form, setForm] = useState({ name: skill.name, use_when: skill.use_when, instructions: skill.instructions, idea: skill.idea });
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ function SkillCard({ skill }: { skill: Skill }) {
   };
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(messageForClaude(form));
+      await navigator.clipboard.writeText(messageForClaude(form, business));
       setCopied(true);
       setError("");
     } catch {

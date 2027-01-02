@@ -71,6 +71,20 @@ const D: PlannedExercise[] = [
   { name: "Elevaciones de piernas colgado", sets: 3, reps: "10" },
 ];
 
+// Para empezar sin saber el nivel ni el material de quien entrena.
+const START_A: PlannedExercise[] = [
+  { name: "Sentadilla", sets: 3, reps: "12" },
+  { name: "Flexiones", sets: 3, reps: "8", tip: "Con las manos en una mesa si en el suelo cuestan" },
+  { name: "Puente de glúteo", sets: 3, reps: "15" },
+  { name: "Plancha", sets: 3, reps: "30 s" },
+];
+const START_B: PlannedExercise[] = [
+  { name: "Zancadas alternas", sets: 3, reps: "10 por pierna" },
+  { name: "Remo con una mochila", sets: 3, reps: "12", tip: "Espalda recta, tira con el codo pegado al cuerpo" },
+  { name: "Puente de glúteo a una pierna", sets: 3, reps: "8 por pierna" },
+  { name: "Plancha lateral", sets: 3, reps: "20 s por lado" },
+];
+
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + n);
@@ -85,7 +99,7 @@ export function weekStart(iso: string) {
 export const weekDays = (start: string) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
 /** Plan inicial (sin Claude): torso/pierna 4 días, lun-mar-jue-sáb. */
-export function basePlan(start: string): WeekPlan {
+export function basePlan(start: string, starter = false): WeekPlan {
   const rest = (date: string, note = "Descanso activo: paseo de 30 min o movilidad 10 min"): PlanDay => ({
     date, type: "descanso", title: "Descanso", time: null, minutes: 0, exercises: [], note,
   });
@@ -93,6 +107,19 @@ export function basePlan(start: string): WeekPlan {
     date, type: "fuerza", title, time, minutes: 50, exercises, note: "Calienta 5-8 min y deja siempre 1-2 repeticiones en reserva.",
   });
   const d = weekDays(start);
+  if (starter) {
+    return {
+      week_start: start,
+      source: "base",
+      summary: "Semana para empezar sin material: 3 días de cuerpo entero con el peso corporal. Cuenta tu nivel y lo que tienes en casa en Tu cuenta y el plan se adaptará a ti.",
+      days: [
+        { ...s(d[0], "Cuerpo entero A", START_A, "18:30"), minutes: 35 }, rest(d[1]),
+        { ...s(d[2], "Cuerpo entero B", START_B, "18:30"), minutes: 35 }, rest(d[3]),
+        { ...s(d[4], "Cuerpo entero A", START_A, "18:30"), minutes: 35 }, rest(d[5]),
+        rest(d[6], "Domingo: revisa la semana y prepara la siguiente"),
+      ],
+    };
+  }
   return {
     week_start: start,
     source: "base",

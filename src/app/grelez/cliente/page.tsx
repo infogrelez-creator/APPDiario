@@ -2,8 +2,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Top from "@/components/Top";
-import { api } from "@/lib/supabase";
-import { cloudEnabled, getStore, type ClientInput } from "@/lib/store";
+import { api, googleEnabled } from "@/lib/supabase";
+import { useProfile } from "@/lib/profile";
+import { getStore, type ClientInput } from "@/lib/store";
 
 type Mail = { id: string; subject: string; from: string; date: string; snippet: string };
 
@@ -21,6 +22,7 @@ function ClientCard() {
   const id = useSearchParams().get("id");
   const isNew = !id;
   const router = useRouter();
+  const brand = useProfile().business === "nuiblanche";
   const [form, setForm] = useState<ClientInput>(EMPTY);
   const [saved, setSaved] = useState(true);
   const [emailLeft, setEmailLeft] = useState(false);
@@ -40,7 +42,7 @@ function ClientCard() {
   // Correos de Gmail con este cliente (cuando Google esté conectado).
   const loadedEmail = saved ? form.email : null;
   useEffect(() => {
-    if (!id || !loadedEmail || !cloudEnabled) return;
+    if (!id || !loadedEmail || !googleEnabled) return;
     api<{ messages: Mail[] }>(`/api/gmail?email=${encodeURIComponent(loadedEmail)}`)
       .then((r) => setMails(r.messages))
       .catch((e) => setMailError(e.message));
@@ -93,8 +95,8 @@ function ClientCard() {
       )}
 
       <label className="field"><span>Nombre *</span><input value={form.name} onChange={set("name")} autoFocus={isNew} /></label>
-      <label className="field"><span>Empresa</span><input value={form.company ?? ""} onChange={set("company")} /></label>
-      <label className="field"><span>A qué se dedica</span><input value={form.activity ?? ""} onChange={set("activity")} /></label>
+      <label className="field"><span>{brand ? "Tienda o empresa, si la tiene" : "Empresa"}</span><input value={form.company ?? ""} onChange={set("company")} /></label>
+      <label className="field"><span>{brand ? "Talla, medidas y gustos" : "A qué se dedica"}</span><input value={form.activity ?? ""} onChange={set("activity")} /></label>
       <label className="field"><span>Teléfono</span><input value={form.phone ?? ""} onChange={set("phone")} type="tel" /></label>
       <label className="field">
         <span>Email</span>
@@ -112,7 +114,7 @@ function ClientCard() {
         <>
           <h2 className="section">Correos con {form.name.split(" ")[0]}</h2>
           <div className="list">
-            {!cloudEnabled ? (
+            {!googleEnabled ? (
               <p className="empty">Aquí verás los correos de Gmail cuando conectemos Google.</p>
             ) : mailError ? (
               <p className="empty error-msg" role="alert">{mailError}</p>

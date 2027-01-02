@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { requireUser } from "@/lib/server";
+import { requireClaude } from "@/lib/server";
 import type { PhotoItem } from "@/lib/food";
 
 const client = new Anthropic();
@@ -13,7 +13,7 @@ const Plate = z.object({
 
 /** Estima los alimentos y las calorías de una foto. Body: { image: JPEG en base64 }. La foto no se guarda. */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireClaude(req);
   if (auth instanceof Response) return auth;
   const { image } = await req.json().catch(() => ({}));
   if (typeof image !== "string" || !image) return Response.json({ error: "Falta la foto" }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system:
-        "Eres nutricionista. Mira la foto de lo que va a comer Pedro y estima cada alimento por separado, en español. " +
+        `Eres nutricionista. Mira la foto de lo que va a comer ${auth.profile.name} y estima cada alimento por separado, en español. ` +
         "name: nombre corto y corriente. grams: peso de lo que se ve en el plato, ya cocinado, usando el plato y los " +
         "cubiertos como escala. kcal_100g y protein_100g: valores medios por 100 g de ese alimento tal como está " +
         "cocinado. Cuenta también el aceite y las salsas si se notan. note: una frase breve con lo que más dudas te " +

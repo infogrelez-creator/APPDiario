@@ -24,7 +24,7 @@ async function notion(path: string, method: string, body?: unknown) {
 export async function POST(req: Request) {
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  if (!process.env.NOTION_TOKEN || !process.env.NOTION_TASKS_DB) {
+  if (!process.env.NOTION_TOKEN || !process.env.NOTION_TASKS_DB || auth.profile.business !== "grelez") {
     return Response.json({ skipped: true, reason: "Notion no configurado" });
   }
   const { taskId } = await req.json();
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const auth = await requireUser(req);
   if (auth instanceof Response) return auth;
-  if (!process.env.NOTION_TOKEN || !process.env.NOTION_TASKS_DB) return Response.json({ imported: 0 });
+  if (!process.env.NOTION_TOKEN || !process.env.NOTION_TASKS_DB || auth.profile.business !== "grelez") return Response.json({ imported: 0 });
   const date = new URL(req.url).searchParams.get("date")!;
   try {
     const result = await notion(`databases/${process.env.NOTION_TASKS_DB}/query`, "POST", {

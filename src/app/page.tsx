@@ -9,18 +9,11 @@ import TaskRow, { sectionLink } from "@/components/TaskRow";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { addDays } from "@/lib/gym";
 import { artFor } from "@/lib/illustrate";
+import { hasAccounts, sectionName, useProfile } from "@/lib/profile";
 import { getStore, sortTasks } from "@/lib/store";
 import type { CalEvent, Task } from "@/lib/supabase";
 import { useTasks } from "@/lib/useTasks";
 import { useNow } from "@/lib/useNow";
-
-const AREAS = [
-  { key: "grelez", label: "Grelez", href: "/grelez" },
-  { key: "calendario", label: "Calendario", href: "/calendario" },
-  { key: "personal", label: "Personal", href: "/personal" },
-  { key: "gym", label: "Gym", href: "/gym" },
-  { key: "frances", label: "Francés", href: "/frances" },
-] as const;
 
 const GREETING: Record<Moment, string> = { dia: "Buenos días", tarde: "Buenas tardes", noche: "Buenas noches" };
 function momentOf(now: Date): Moment {
@@ -112,6 +105,7 @@ function firstRows(events: CalEvent[], tasks: Task[], ticked: Record<string, Tas
 export default function Home() {
   const { tasks, loading, toggle, remove, postpone } = useTasks();
   const now = useNow();
+  const { name, business, sections } = useProfile();
   // Asegura que el plan de gym de esta semana existe y está en el calendario.
   const day = now?.toLocaleDateString("sv-SE");
   useEffect(() => {
@@ -177,7 +171,7 @@ export default function Home() {
         <Landscape moment={moment} fog={fog} />
         <div className="hello-text">
           <p>{date}</p>
-          <h1>{moment ? `${GREETING[moment]}, Pedro` : "Hola, Pedro"}</h1>
+          <h1>{moment ? `${GREETING[moment]}, ${name}` : `Hola, ${name}`}</h1>
           <p className="counter" role="status">{counter}</p>
         </div>
       </header>
@@ -224,17 +218,18 @@ export default function Home() {
             </div>
           )}
         </section>
-        <nav className="grid" aria-label="Secciones">
-          {AREAS.map((a) => (
-            <Link key={a.key} href={a.href} className={`tile a-${a.key} ${a.key}`}>
-              <Scene name={a.key} day={now?.getDate()} />
+        <nav className={`grid n${sections.length}`} aria-label="Secciones">
+          {sections.map((key) => (
+            <Link key={key} href={`/${key}`} className={`tile a-${key} ${key}`}>
+              <Scene name={key} day={now?.getDate()} />
               <span className="label">
-                <span className="name">{a.label}</span>
-                <span className="count">{ready ? countLabel(a.key) : "\u00a0"}</span>
+                <span className="name">{sectionName(key, business)}</span>
+                <span className="count">{ready ? countLabel(key) : "\u00a0"}</span>
               </span>
             </Link>
           ))}
         </nav>
+        {hasAccounts && <Link href="/cuenta" className="link center account">Tu cuenta</Link>}
       </div>
     </main>
   );

@@ -1,7 +1,8 @@
 "use client";
 import { getStore } from "@/lib/store";
 import { addMinutes } from "@/lib/store";
-import type { WeekPlan } from "@/lib/gym";
+import { basePlan, type WeekPlan } from "@/lib/gym";
+import { currentProfile } from "@/lib/profile";
 
 /**
  * Lleva el plan al calendario: un evento (sección gym) y una tarea "Entreno" por cada día de entreno.
@@ -43,6 +44,9 @@ export async function syncPlanToCalendar(plan: WeekPlan, previous: WeekPlan | nu
   return { ...plan, days };
 }
 
+/** El plan base de Pedro es para su material y su nivel; los demás empiezan con uno sin material. */
+export const basePlanFor = (ws: string) => basePlan(ws, currentProfile().business !== "grelez");
+
 const inflight = new Map<string, Promise<WeekPlan>>();
 
 /** Plan de la semana; si no existe, crea el plan base y lo lleva al calendario (una sola vez). */
@@ -52,8 +56,7 @@ export function ensurePlan(ws: string): Promise<WeekPlan> {
       const s = await getStore();
       const existing = await s.plan(ws);
       if (existing) return applySwaps(existing);
-      const { basePlan } = await import("@/lib/gym");
-      const plan = await syncPlanToCalendar(basePlan(ws), null);
+      const plan = await syncPlanToCalendar(basePlanFor(ws), null);
       await s.savePlan(plan);
       return applySwaps(plan);
     })();
@@ -65,6 +68,8 @@ export function ensurePlan(ws: string): Promise<WeekPlan> {
 
 /** Semanas que deben tener plan: la actual y, los domingos, la siguiente. */
 export async function ensureCurrentPlans(today: string) {
+  // Quien ha quitado Gym de su portada no quiere entrenos en su calendario.
+  if (!currentProfile().sections.includes("gym")) return [];
   const { weekStart, addDays } = await import("@/lib/gym");
   const ws = weekStart(today);
   const weeks = [ws];
@@ -75,6 +80,7 @@ export async function ensureCurrentPlans(today: string) {
 
 /** Aplica (una sola vez por día) los cambios de entreno pedidos para días concretos. */
 async function applySwaps(plan: WeekPlan): Promise<WeekPlan> {
+  if (currentProfile().business !== "grelez") return plan;
   const { DAY_SWAPS } = await import("@/lib/gym");
   const today = new Date().toLocaleDateString("sv-SE");
   const todo = plan.days.filter((d) => d.date >= today && DAY_SWAPS[d.date] && d.title !== DAY_SWAPS[d.date].title

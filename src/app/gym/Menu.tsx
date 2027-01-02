@@ -11,6 +11,7 @@ import {
 } from "@/lib/food";
 import { foodStore } from "@/lib/food-store";
 import { addDays, weekDays, weekStart } from "@/lib/gym";
+import { useProfile } from "@/lib/profile";
 import { cloudEnabled } from "@/lib/store";
 import { api } from "@/lib/supabase";
 
@@ -166,6 +167,7 @@ function DishForm({ dish, mealName, onSave, onDelete, onShop, onEaten, msg }: {
 /* ───────────────────────── COMPRA ───────────────────────── */
 
 function Compra({ today }: { today: string }) {
+  const { mates } = useProfile();
   const [items, setItems] = useState<ShopItem[] | null>(null);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
@@ -173,6 +175,7 @@ function Compra({ today }: { today: string }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga asíncrona
     load().catch((e) => setMsg(errorText(e)));
+    return foodStore.onShoppingChange(() => { load().catch(() => {}); });
   }, [load]);
 
   const run = async (action: () => Promise<string | void>) => {
@@ -206,11 +209,15 @@ function Compra({ today }: { today: string }) {
 
   if (!items) return <p className="empty">{msg || "Cargando…"}</p>;
   const pending = items.filter((i) => !i.done), bought = items.filter((i) => i.done);
+  const by = (i: ShopItem) => mates.find((m) => m.user_id === i.user_id)?.name;
   const row = (i: ShopItem) => (
     <div key={i.id} className={`row lrow ${i.done ? "done" : ""}`}>
       <span className="lead"><Check on={i.done} label={`Comprado: ${i.name}`} onClick={() => run(() => foodStore.setBought(i.id, !i.done))} /></span>
       <Thumb kind={foodArt(i.name, "cart")} area="gym" />
-      <span className="grow title">{i.name}</span>
+      <span className="grow">
+        <span className="title">{i.name}</span>
+        {by(i) && <span className="sub">Lo apuntó {by(i)}</span>}
+      </span>
       <DeleteButton name={i.name} onDelete={() => run(() => foodStore.deleteShopping([i.id]))} />
     </div>
   );
@@ -220,6 +227,7 @@ function Compra({ today }: { today: string }) {
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Huevos, leche, 2 kg de arroz" aria-label="Alimentos para comprar, separados por comas" enterKeyHint="done" />
         <button className="btn square" aria-label="Añadir a la compra"><Icon name="plus" /></button>
       </form>
+      {mates.length > 0 && <p className="hint">Lista compartida con {mates.map((m) => m.name).join(" y ")}.</p>}
       <button className="btn sec block" onClick={fromMenu}>Añadir lo del menú de los próximos 7 días</button>
       <p className="hint" role="status" style={{ marginTop: 8 }}>{msg}</p>
       <div className="list">

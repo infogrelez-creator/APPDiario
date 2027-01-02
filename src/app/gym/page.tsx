@@ -10,16 +10,19 @@ import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
 import { useNow } from "@/lib/useNow";
 import { cloudEnabled, getStore } from "@/lib/store";
+import { useProfile } from "@/lib/profile";
 import { api } from "@/lib/supabase";
 import {
-  CROSSFIT_BW, TYPE_LABEL, bodyweightFor, addDays, basePlan, streakWeeks, weekDays, weekStart, weeklyCounts,
+  CROSSFIT_BW, TYPE_LABEL, bodyweightFor, addDays, streakWeeks, weekDays, weekStart, weeklyCounts,
   type Climb, type ExerciseLog, type PlanDay, type WeekPlan, type Workout, type WorkoutType,
 } from "@/lib/gym";
-import { ensurePlan, syncPlanToCalendar } from "./sync";
+import { basePlanFor, ensurePlan, syncPlanToCalendar } from "./sync";
 import Menu from "./Menu";
+import Pareja from "./Pareja";
+import { dayArt, fmtPace, summary } from "./workout";
 import { Music, Timer } from "./Timer";
 
-type Tab = "hoy" | "semana" | "progreso" | "menu";
+type Tab = "hoy" | "semana" | "progreso" | "menu" | "pareja";
 
 export default function Page() {
   const now = useNow();
@@ -56,22 +59,22 @@ function usePlan(ws: string, autoCreate: boolean) {
 
 function Gym({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>((useSearchParams().get("tab") as Tab) || "hoy");
+  const { mates } = useProfile();
+  const options: [Tab, string][] = [["hoy", "Hoy"], ["semana", "Semana"], ["menu", "Menú"], ["progreso", "Progreso"]];
+  if (mates.length) options.push(["pareja", mates.length === 1 ? mates[0].name : "Casa"]);
   return (
     <>
-      <Tabs label="Apartados de Gym" options={[["hoy", "Hoy"], ["semana", "Semana"], ["menu", "Menú"], ["progreso", "Progreso"]]} value={tab} onChange={setTab} />
+      <Tabs label="Apartados de Gym" options={options} value={tab} onChange={setTab} />
       {tab === "hoy" && <Hoy today={today} />}
       {tab === "semana" && <Semana today={today} />}
       {tab === "menu" && <Menu today={today} />}
+      {tab === "pareja" && mates.length > 0 && <Pareja today={today} />}
       {tab === "progreso" && <Progreso today={today} />}
     </>
   );
 }
 
 /* ───────────────────────── HOY ───────────────────────── */
-
-/** Dibujo de un entreno: carrera y rocódromo por tipo, fuerza según el título. */
-const dayArt = (d: { type: PlanDay["type"]; title: string | null }) =>
-  d.type === "fuerza" ? artFor(d.title ?? "", "gym") : artFor(TYPE_LABEL[d.type], "gym");
 
 const firstNum = (s: string) => Number(s.match(/^\d+/)?.[0] ?? 0) || 0;
 
@@ -289,16 +292,6 @@ function Logger({ date, initial, initialType, title, secondary, onDone }: {
   );
 }
 
-const fmtPace = (p: number) => `${Math.floor(p)}:${String(Math.round((p % 1) * 60)).padStart(2, "0")}`;
-
-function summary(w: Workout) {
-  if (w.type === "carrera" && w.run) return `${String(w.run.km).replace(".", ",")} km · ${w.run.min} min${w.run.min ? ` · ${fmtPace(w.run.min / w.run.km)}/km` : ""}`;
-  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  if (w.type === "rocodromo") return `${count(w.climbs.length, "vía", "vías")} · ${count(w.climbs.filter((c) => c.sent).length, "encadenada", "encadenadas")}`;
-  const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
-  return `${count(w.exercises.length, "ejercicio", "ejercicios")} · ${count(sets, "serie", "series")}`;
-}
-
 function WorkoutRow({ w, onDelete }: { w: Workout; onDelete?: () => void }) {
   return (
     <div className="row">
@@ -330,7 +323,7 @@ function Semana({ today }: { today: string }) {
   const askClaude = async () => {
     if (!cloudEnabled) {
       setMsg("El plan de Claude se activa cuando conectemos la app. De momento te dejo el plan base de 4 días.");
-      if (!plan) await save(basePlan(ws));
+      if (!plan) await save(basePlanFor(ws));
       return;
     }
     setBusy(true);
@@ -373,7 +366,7 @@ function Semana({ today }: { today: string }) {
       {plan === null && isFuture && (
         <div className="list"><div className="empty">
           Aún no hay plan. Cada domingo Claude te preparará uno.<br />
-          <button className="link" onClick={() => save(basePlan(ws))}>Usar el plan base</button>
+          <button className="link" onClick={() => save(basePlanFor(ws))}>Usar el plan base</button>
         </div></div>
       )}
 

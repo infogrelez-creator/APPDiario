@@ -1,4 +1,6 @@
+"use client";
 import type { ReactNode } from "react";
+import { useProfile } from "@/lib/profile";
 
 export type SceneKey = "grelez" | "calendario" | "personal" | "gym" | "frances";
 
@@ -26,6 +28,24 @@ const Grelez = () => (
     {[74, 112, 150, 188].map((x) => <path key={x} d={`M${x + 3 + (150 - x) * 0.04} 106h17l-1 14h-19z`} fill={RED} />)}
     <path d="M203 164l-3-16h18l-3 16z" fill={RED} /><circle cx={203} cy={141} r={8} fill="#3a9d7c" /><circle cx={214} cy={139} r={9} fill="#46b18d" /><circle cx={208} cy={131} r={7} fill="#3a9d7c" />
     <g fill="none" stroke={INK} strokeWidth={2.5}><circle cx={246} cy={167} r={11} /><circle cx={278} cy={167} r={11} /><path d="M246 167l8-17h17l7 17M254 150l9 17 8-17M263 167h-17M271 150l-2-6h7M250 148h8" stroke={RED} strokeLinejoin="round" /></g>
+  </>
+);
+
+/** El taller de Nuiblanche: percha con ropa, maniquí con un vestido y máquina de coser. */
+const Nuiblanche = () => (
+  <>
+    <path d="M196 24h76v74h-76z" fill={W} /><path d="M202 30h64v62h-64z" fill="#14222b" /><path d="M246 46a13 13 0 1 0 8 22 11 11 0 0 1-8-22z" fill="#ffe3a0" />
+    {[[214, 42], [222, 74], [258, 82], [212, 60]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={1.8} fill={W} />)}
+    <path d="M26 176V44h98v132" fill="none" stroke={INK} strokeWidth={5} strokeLinejoin="round" /><path d="M16 178h20M114 178h20" stroke={INK} strokeWidth={5} strokeLinecap="round" />
+    {[46, 75, 104].map((x) => <path key={x} d={`M${x} 44v8M${x - 11} 60l11-8 11 8`} fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />)}
+    <path d="M35 60h22l4 10v44H31V70z" fill="#2d6a5d" /><path d="M46 60v54" stroke="#1f4e45" strokeWidth={2.5} />
+    <path d="M67 60h16l-2 16 9 58H60l9-58z" fill={W} /><path d="M69 76h12" stroke="#a9d2c2" strokeWidth={3} />
+    <path d="M93 60h22l8 18-8 4-1-5v33H94V77l-1 5-8-4z" fill={RED} /><path d="M99 60q5 7 10 0" fill="none" stroke="#b83e27" strokeWidth={2.5} />
+    <path d="M164 138v36M148 178l16-8 16 8" fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M159 50h10v12h-10z" fill="#c08345" /><path d="M159 62h10l12 7-3 27h-28l-3-27z" fill="#f3dcc2" /><path d="M150 76q14 10 28 0l-1 20 12 46h-50l12-46z" fill={YEL} /><path d="M151 96h26" stroke="#c9821b" strokeWidth={4} /><path d="M158 104l-5 34M170 104l5 34" stroke="#dd9f2c" strokeWidth={2.5} />
+    <path d="M200 140h88v7h-88z" fill="#c08345" /><path d="M208 147v31M280 147v31" stroke="#8a5a2c" strokeWidth={5} />
+    <path d="M214 132h62v8h-62z" fill="#163a33" /><path d="M222 104h48q5 0 5 5v23h-16v-14h-24v8h-13z" fill="#2d6a5d" /><path d="M228 126v11" stroke={INK} strokeWidth={2.5} /><circle cx={276} cy={113} r={6} fill={YEL} /><path d="M244 104v-8h8v8z" fill={RED} />
+    <path d="M214 138q-12 2-14 20 8 6 18 2 0-14 8-22z" fill={W} />
   </>
 );
 
@@ -90,8 +110,9 @@ const Frances = () => (
 );
 
 export default function Scene({ name, day }: { name: SceneKey; day?: number }) {
+  const { business } = useProfile();
   const art: Record<SceneKey, ReactNode> = {
-    grelez: <Grelez />, calendario: <Calendario day={day} />, personal: <Personal />, gym: <Gym />, frances: <Frances />,
+    grelez: business === "nuiblanche" ? <Nuiblanche /> : <Grelez />, calendario: <Calendario day={day} />, personal: <Personal />, gym: <Gym />, frances: <Frances />,
   };
   return (
     <span className={`scene a-${name}`} aria-hidden="true">

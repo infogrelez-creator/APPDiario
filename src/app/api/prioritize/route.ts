@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { requireUser } from "@/lib/server";
+import { aboutBusiness, requireClaude } from "@/lib/server";
 
 const client = new Anthropic();
 
@@ -12,7 +12,7 @@ const Plan = z.object({
 
 // Claude ordena las tareas pendientes de hoy y explica por qué.
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireClaude(req);
   if (auth instanceof Response) return auth;
   const { date, events = [] } = await req.json();
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system:
-      "Eres el asistente personal de Pedro. Grelez es su empresa y es su prioridad. " +
+      `Eres el asistente personal de ${auth.profile.name}. Su empresa es ${aboutBusiness(auth.profile)}, y es su prioridad (en las tareas, area "grelez" quiere decir "de su empresa"). ` +
       "Ordena sus tareas pendientes de hoy de la más a la menos prioritaria, teniendo en cuenta su agenda. " +
       "Da un motivo breve (máx. 12 palabras) por tarea y un resumen de 1-2 frases con consejo práctico. Responde en español.",
     messages: [

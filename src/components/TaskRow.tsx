@@ -5,6 +5,7 @@ import Check from "@/components/Check";
 import Icon from "@/components/Icon";
 import Thumb from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
+import { useProfile } from "@/lib/profile";
 import { today, type Task } from "@/lib/supabase";
 
 const POSTPONABLE: Task["area"][] = ["grelez", "personal", "calendario"];
@@ -25,13 +26,14 @@ export default function TaskRow({ task, area, onToggle, onDelete, onPostpone, me
   actions?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const brand = useProfile().business === "nuiblanche";
   return (
     <div className={`task ${task.done ? "done" : ""} ${className ?? ""}`}>
       <div className="lrow">
         <span className="lead">
           <Check on={task.done} label={`${task.done ? "Desmarcar" : "Tachar"}: ${task.title}`} onClick={onToggle} />
         </span>
-        <Thumb kind={artFor(task.title, area)} area={area} />
+        <Thumb kind={artFor(task.title, area, brand && area === "grelez" ? "shirt" : undefined)} area={area} />
         <button type="button" className="task-open" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="grow">
             <span className="title">{task.title}</span>

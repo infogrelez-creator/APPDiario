@@ -1,11 +1,11 @@
-/** Skills de Grelez: una idea contada por Pedro que acaba en unas instrucciones reutilizables para Claude. */
+/** Skills de la empresa: una idea contada que acaba en unas instrucciones reutilizables para Claude. */
 export type Skill = {
   id: string;
   name: string;
   /** Cuándo usarla; vacío mientras no esté redactada. */
   use_when: string;
   instructions: string;
-  /** La idea tal como la contó Pedro, dictada o escrita. */
+  /** La idea tal como se contó, dictada o escrita. */
   idea: string;
   created_at: string;
   updated_at: string;
@@ -25,7 +25,7 @@ export function nameFromIdea(idea: string) {
 export function slug(name: string) {
   const s = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/claude|anthropic/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 64).replace(/^-+|-+$/g, "");
-  return s || "skill-de-grelez";
+  return s || "mi-skill";
 }
 
 /** La skill en el formato de Claude (SKILL.md). */
@@ -52,10 +52,10 @@ export function parseSkillMd(text: string): SkillDraft | null {
 }
 
 /** Lo que se pega en Claude: pide la skill a partir de la idea o, si ya está redactada, la entrega tal cual. */
-export function messageForClaude(s: SkillDraft & Pick<Skill, "idea">) {
+export function messageForClaude(s: SkillDraft & Pick<Skill, "idea">, business: string) {
   if (s.instructions.trim()) return `Guarda esta skill en mi cuenta tal como está:\n\n${toSkillMd(s)}`;
   return [
-    "Crea una skill para mi empresa, Grelez, a partir de esta idea. La he dictado o escrito deprisa: si algo importante no queda claro, pregúntamelo antes de redactarla.",
+    `Crea una skill para mi empresa, ${business}, a partir de esta idea. La he dictado o escrito deprisa: si algo importante no queda claro, pregúntamelo antes de redactarla.`,
     `Idea:\n${s.idea.trim()}`,
     "Escríbela en español, con pasos concretos y sin inventarte datos de la empresa. Al terminar, enséñame también el SKILL.md completo en un bloque de código, para copiarlo en mi app.",
   ].join("\n\n");

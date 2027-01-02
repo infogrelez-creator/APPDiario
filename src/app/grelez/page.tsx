@@ -9,30 +9,42 @@ import TaskRow from "@/components/TaskRow";
 import Top from "@/components/Top";
 import Thumb, { Empty } from "@/components/art/Thumb";
 import { artFor } from "@/lib/illustrate";
+import { BUSINESS_NAME, useProfile, type Business } from "@/lib/profile";
 import { api, today, type Client, type Idea } from "@/lib/supabase";
 import { cloudEnabled, getStore } from "@/lib/store";
 import { useTasks } from "@/lib/useTasks";
 import Fallos from "./Fallos";
+import Pedidos from "./Pedidos";
+import Prendas from "./Prendas";
 import Skills from "./Skills";
 
-type Tab = "tareas" | "ideas" | "fallos" | "skills" | "clientes";
+type Tab = "tareas" | "ideas" | "fallos" | "skills" | "clientes" | "prendas" | "pedidos";
+
+/** Los apartados de cada empresa: los de una marca de ropa giran alrededor de sus prendas. */
+const TABS: Record<Business, [Tab, string][]> = {
+  grelez: [["tareas", "Tareas"], ["ideas", "Ideas"], ["fallos", "Fallos"], ["skills", "Skills"], ["clientes", "Clientes"]],
+  nuiblanche: [["tareas", "Tareas"], ["prendas", "Prendas"], ["pedidos", "Pedidos"], ["clientes", "Clientes"], ["ideas", "Ideas"], ["fallos", "Fallos"], ["skills", "Skills"]],
+};
 
 export default function Page() {
   return (
-    <Suspense fallback={<main><Top title="Grelez" scene="grelez" /><p className="empty">Cargando…</p></main>}>
-      <Grelez />
+    <Suspense fallback={<main><p className="empty">Cargando…</p></main>}>
+      <Empresa />
     </Suspense>
   );
 }
 
-function Grelez() {
+function Empresa() {
+  const { business } = useProfile();
   const initial = (useSearchParams().get("tab") as Tab) || "tareas";
   const [tab, setTab] = useState<Tab>(initial);
   return (
     <main>
-      <Top title="Grelez" scene="grelez" />
-      <Tabs label="Apartados de Grelez" options={[["tareas", "Tareas"], ["ideas", "Ideas"], ["fallos", "Fallos"], ["skills", "Skills"], ["clientes", "Clientes"]]} value={tab} onChange={setTab} />
+      <Top title={BUSINESS_NAME[business]} scene="grelez" />
+      <Tabs label={`Apartados de ${BUSINESS_NAME[business]}`} options={TABS[business]} value={tab} onChange={setTab} />
       {tab === "tareas" && <Tareas />}
+      {tab === "prendas" && <Prendas />}
+      {tab === "pedidos" && <Pedidos />}
       {tab === "ideas" && <Ideas />}
       {tab === "fallos" && <Fallos />}
       {tab === "skills" && <Skills />}
@@ -42,6 +54,7 @@ function Grelez() {
 }
 
 function Tareas() {
+  const { business } = useProfile();
   const { tasks, loading, add, toggle, remove, postpone, reload } = useTasks();
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<string | null>(null);
@@ -53,9 +66,9 @@ function Tareas() {
 
   // Al abrir, trae las tareas de hoy creadas directamente en Notion.
   useEffect(() => {
-    if (!cloudEnabled) return;
+    if (!cloudEnabled || business !== "grelez") return;
     api<{ imported: number }>(`/api/notion?date=${today()}`).then((r) => { if (r.imported) reload(); }).catch(() => {});
-  }, [reload]);
+  }, [reload, business]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

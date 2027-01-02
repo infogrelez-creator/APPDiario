@@ -9,6 +9,9 @@ export const supabase: SupabaseClient = URL_
   ? createBrowserClient(URL_, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   : (null as unknown as SupabaseClient);
 
+/** Google (Calendar y Gmail) se conecta aparte: hace falta un cliente OAuth. */
+export const googleEnabled = Boolean(URL_) && process.env.NEXT_PUBLIC_GOOGLE === "1";
+
 export type Task = {
   id: string;
   title: string;

@@ -1,6 +1,7 @@
 "use client";
-import { api, supabase, type CalEvent, type Client, type Fault, type Goal, type Idea, type Note, type Task } from "./supabase";
-import type { Store } from "./store";
+import { api, googleEnabled, supabase, type CalEvent, type Client, type Fault, type Goal, type Idea, type Note, type Task } from "./supabase";
+import { sortEvents, type Store } from "./store";
+import { currentProfile } from "./profile";
 import type { WeekPlan, Workout } from "./gym";
 import type { Movement } from "./finance";
 import type { FrSession, VocabItem, Writing } from "./frances";
@@ -9,6 +10,9 @@ const must = <T,>({ data, error }: { data: T | null; error: { message: string } 
   if (error) throw new Error(error.message);
   return data as T;
 };
+
+/** Notion es solo de Grelez. */
+const notion = (area: Task["area"] = "grelez") => area === "grelez" && currentProfile().business === "grelez";
 
 export const cloudStore: Store = {
   mode: "cloud",
@@ -25,7 +29,7 @@ export const cloudStore: Store = {
   },
   async addTask(t) {
     const task = must(await supabase.from("tasks").insert(t).select().single()) as Task;
-    if (task.area === "grelez") api("/api/notion", { taskId: task.id }).catch(() => {});
+    if (notion(task.area)) api("/api/notion", { taskId: task.id }).catch(() => {});
     return task;
   },
   async tasksBetween(from, to, areas) {
@@ -74,22 +78,25 @@ export const cloudStore: Store = {
   },
   async updateTask(id, patch) {
     must(await supabase.from("tasks").update(patch).eq("id", id));
-    if ("done" in patch || "title" in patch || "due_date" in patch) api("/api/notion", { taskId: id }).catch(() => {});
+    if (notion() && ("done" in patch || "title" in patch || "due_date" in patch)) api("/api/notion", { taskId: id }).catch(() => {});
   },
   async deleteTask(id) {
     must(await supabase.from("tasks").delete().eq("id", id));
   },
-  // Eventos: Google Calendar (calendario principal) a través de /api/calendar.
+  // Citas: en la base de datos o, con Google conectado, en su Calendar a través de /api/calendar.
   async events(date) {
+    if (!googleEnabled) return sortEvents(must(await supabase.from("events").select("id,title,date,start,end,area").eq("date", date)) as CalEvent[]);
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return (await api<{ events: CalEvent[] }>(`/api/calendar?date=${date}&tz=${encodeURIComponent(tz)}`)).events;
   },
   async addEvent(e) {
+    if (!googleEnabled) return must(await supabase.from("events").insert(e).select("id,title,date,start,end,area").single()) as CalEvent;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return (await api<{ event: CalEvent }>("/api/calendar", { action: "create", event: e, tz })).event;
   },
   async deleteEvent(id) {
-    await api("/api/calendar", { action: "delete", id });
+    if (googleEnabled) await api("/api/calendar", { action: "delete", id });
+    else must(await supabase.from("events").delete().eq("id", id));
     must(await supabase.from("tasks").delete().eq("event_id", id));
   },
   async subtasks(eventId) {
@@ -175,6 +182,7 @@ export const cloudStore: Store = {
     const ch = supabase
       .channel(`tasks-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, cb)
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, cb)
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
